@@ -1,19 +1,23 @@
 import { ApproachGate, FingertipTracker, CheekPoseTracker, cameraFrame, cheekPoses, faceBounds } from './ar-engine.mjs?v=20261129-tzone1';
 import { SkinCutPainter } from './ar-skin-cut.mjs?v=20261129-finger1';
 import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261129-finger1';
-import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261120-ar4';
+import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261206-face-core';
 
 let visionLibrary;
+// This build tracks face geometry without the optional expression classifier.
+const FACE_MODEL = 'models/face_landmarker_core.task';
+const COMPLETE_FACE_MODEL = 'models/face_landmarker.task';
 
 /** Camera landmarks are processed locally; 2D proximity cannot verify physical contact. */
 export async function startARMirror({
-  video, stage, canvas, signal, retry = '', effects = true, markerSelection,
+  video, stage, canvas, signal, cameraReady, retry = '', effects = true, markerSelection,
   onApproach = () => {}, onStatus = () => {}, onLoad = () => {}, onReady = () => {},
   onTracking = () => {}, onCheeks = () => {}, onHandState = () => {}, onFallback = () => {}
 }) {
   const loading = new AbortController(), cancel = () => loading.abort();
   signal?.addEventListener('abort',cancel,{once:true}); if(signal?.aborted)loading.abort();
   let faceTask, handTask, wasm, wasmURL = null, FaceLandmarker, HandLandmarker;
+  let faceModel = FACE_MODEL;
   const closed=new WeakSet();
   function closeTask(task){if(task&&!closed.has(task)){closed.add(task);task.close();}}
   async function createTask(factory,label,taskSignal = loading.signal){
@@ -32,7 +36,7 @@ export async function startARMirror({
   try {
     onLoad({phase:'module',label:'脸颊识别'});
     const options = { signal: loading.signal, onLoad };
-    const modelRequest = loadARAsset('models/face_landmarker.task', '面部轮廓', options);
+    const modelRequest = loadARAsset(faceModel, '面部轮廓', options);
     const engineRequest = (async () => {
       const suffix = retry ? '?retry=' + encodeURIComponent(retry) : '';
       const library = visionLibrary ?? await waitFor(import('./vendor/vision_bundle.mjs' + suffix), loading.signal, 15000, '识别组件加载超时，请重试');
@@ -43,22 +47,34 @@ export async function startARMirror({
       const filename = new URL(fileset.wasmBinaryPath).pathname.split('/').pop();
       return { fileset, binary: await loadARAsset('vendor/wasm/' + filename, '识别引擎', options) };
     })();
-    const [model, { fileset, binary }] = await Promise.all([modelRequest, engineRequest]);
+    const [model, { fileset, binary }] = await Promise.all([modelRequest, engineRequest, cameraReady]);
     wasm = fileset;
     if (binary) {
       wasmURL = URL.createObjectURL(new Blob([binary], { type: 'application/wasm' }));
       wasm = { ...fileset, wasmBinaryPath: wasmURL };
     }
+    let activeModel = model;
+    async function initializeFace(label) {
+      try {
+        return await createTask(() => createFace(activeModel), label);
+      } catch (error) {
+        if (faceModel !== FACE_MODEL || loading.signal.aborted ||
+            !/model|bundle|blendshape/i.test(error.message)) throw error;
+        // Keep the already loaded engine when only the smaller model is rejected.
+        activeModel = await loadARAsset(COMPLETE_FACE_MODEL, '兼容面部轮廓', options);
+        faceModel = COMPLETE_FACE_MODEL;
+        return createTask(() => createFace(activeModel), label);
+      }
+    }
     try {
-      faceTask = await createTask(() => createFace(model), '脸颊识别');
+      faceTask = await initializeFace('脸颊识别');
     } catch (error) {
-      // A browser may reject the Blob URL. Try the original same-origin WASM.
-      // Do not run a second factory while a timed-out factory may still be active.
-      if (!wasmURL || loading.signal.aborted || /超时/.test(error.message)) throw error;
+      // Some browsers can use the same-origin WASM but reject a Blob URL.
+      if (!wasmURL || loading.signal.aborted || /超时|下载|校验|不完整|缺失/.test(error.message)) throw error;
       URL.revokeObjectURL(wasmURL);
       wasmURL = null;
       wasm = fileset;
-      faceTask = await createTask(() => createFace(model), '兼容识别引擎');
+      faceTask = await initializeFace('兼容识别引擎');
     }
     if(loading.signal.aborted)throw abortError();
   } catch (error) { loading.abort(); closeTask(faceTask); closeTask(handTask); if(wasmURL)URL.revokeObjectURL(wasmURL);signal?.removeEventListener('abort',cancel);throw error; }
@@ -181,7 +197,7 @@ export async function startARMirror({
     faceLoading = true;
     faceFailed = false;
     try{
-      const model = await loadARAsset('models/face_landmarker.task', '面部轮廓', { signal: loading.signal, onLoad });
+      const model = await loadARAsset(faceModel, '面部轮廓', { signal: loading.signal, onLoad });
       const task = await createTask(() => createFace(model), '面部定位');
       if(stopped){closeTask(task);return;}faceTask=task;onReady('face');onLoad({phase:'ready',label:'面部定位'});
     } catch (_) {

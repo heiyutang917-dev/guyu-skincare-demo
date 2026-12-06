@@ -1,4 +1,4 @@
-import { AR_ASSETS } from './ar-assets.mjs?v=20261120-ar4';
+import { AR_ASSETS } from './ar-assets.mjs?v=20261206-face-core';
 
 const CACHE_NAME = 'guyu-ar-assets-load2';
 const DOWNLOAD_TIMEOUT = '下载暂时中断，可以继续';

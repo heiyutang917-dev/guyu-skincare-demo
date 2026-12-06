@@ -6,6 +6,10 @@ Package: https://www.npmjs.com/package/@mediapipe/tasks-vision
 Face Landmarker model:
 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
 SHA-256: 64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF
+The face_landmarker_core.task variant repacks this bundle without the optional
+expression classifier (face_blendshapes.tflite). The detector, face landmark
+weights and geometry metadata are unchanged. The full bundle remains available
+for compatibility.
 The compact face detector is the unchanged face_detector.tflite extracted
 from this Face Landmarker bundle. It is used on its own with Face Detector.
 Hand Landmarker model:

@@ -5,6 +5,11 @@ export const AR_ASSETS = {
     "packedBytes": 5853799,
     "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
   },
+  "models/face_landmarker_core.task": {
+    "rawBytes": 2803152,
+    "packedBytes": 2496541,
+    "sha256": "56224ce15fcbff363ed5ce9a9a17761b9b9fd8f3a03bbe0bf94ea900e1f2cd57"
+  },
   "models/face_landmarker.task": {
     "rawBytes": 3758596,
     "packedBytes": 3332617,

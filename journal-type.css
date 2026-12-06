@@ -1,0 +1,44 @@
+@font-face {
+  font-family: "Journal Song";
+  src: url("./fonts/journal-song.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --guyu-display: "Journal Song", "Songti SC", STSong, "Noto Serif SC", SimSun, serif;
+  --guyu-text: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --guyu-muted-text: #4e6657;
+}
+
+body {
+  font-family: var(--guyu-text);
+}
+
+body :is(
+  .welcome-brand > strong, .welcome-body h1,
+  .page-heading h1, .section-heading h2, .focus-header h1,
+  .catalog-card h3, .skin-map-header h2, .care-observation-heading h2,
+  .care-review-head h2, .ai-product-hero h2, .life-review h2, .life-modal h2,
+  .care-plant-caption strong, .care-bottle-brand
+) {
+  font-family: var(--guyu-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: .045em;
+}
+
+body :is(.welcome-body h1, .page-heading h1) {
+  letter-spacing: .06em;
+}
+
+body :is(.catalog-card h3, .skin-map-header h2) {
+  line-height: 1.55;
+  letter-spacing: .025em;
+}
+
+body :is(.welcome-intro p, .catalog-count, .catalog-family, .catalog-kind,
+  .catalog-benefit, .growth-legend, .timeline-text p, .subtle) {
+  color: var(--guyu-muted-text);
+}

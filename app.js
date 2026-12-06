@@ -470,14 +470,14 @@
 
   function renderStep() { skin.render(activeProduct(), selectedStep); }
 
-  async function startTracking(run, retry = '') {
+  async function startTracking(run, retry = '', cameraReady) {
     arLoadController?.abort();
     handToggle.hidden = true;
     const controller = new AbortController(); arLoadController = controller;
     $('ar-loading').hidden = false; $('ar-retry').hidden = true; $('ar-load-progress').hidden = false; $('ar-load-progress').removeAttribute('value');
     $('ar-retry').textContent = '重试识别';
     $('ar-load-label').textContent = '准备面部识别';
-    $('camera-message').textContent = '镜头开启，正在准备面部定位';
+    $('camera-message').textContent = '正在准备面部定位';
     let importTimer, abortImport, downloadStarted;
     const downloads = new Map();
     const setLoadLabel = (text) => {
@@ -487,7 +487,7 @@
     try {
       const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
       arModule ??= await Promise.race([
-        import('./ar-mirror.mjs?v=20261129-handpoint1' + suffix),
+        import('./ar-mirror.mjs?v=20261206-face-core' + suffix),
         new Promise((_,reject) => {
           importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),18000);
           abortImport = () => reject(new DOMException('已停止','AbortError'));
@@ -496,7 +496,7 @@
       ]);
       clearTimeout(importTimer); controller.signal.removeEventListener('abort',abortImport);
       if (run !== cameraRun || controller.signal.aborted) return;
-      const session = await arModule.startARMirror({ video:$('camera-video'), stage, canvas:overlay, signal:controller.signal, retry,
+      const session = await arModule.startARMirror({ video:$('camera-video'), stage, canvas:overlay, signal:controller.signal, cameraReady, retry,
         markerSelection: {
           isAvailable: () => run === cameraRun && arDrawer.hidden && spots.canPoint(),
           onAim: spots.pointRegion,
@@ -570,6 +570,32 @@
       if (abortImport) controller.signal.removeEventListener('abort', abortImport);
     }
   }
+  async function openMirrorCamera(run) {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (run !== cameraRun) {
+      stream.getTracks().forEach(track => track.stop());
+      throw new DOMException('已停止','AbortError');
+    }
+    mirrorStream = stream;
+    const video = $('camera-video');
+    stage.classList.add('camera-on');
+    spots.showCamera(true);
+    video.srcObject = stream;
+    let playTimer;
+    try {
+      await Promise.race([
+        video.play(),
+        new Promise((_, reject) => {
+          playTimer = setTimeout(() => reject(new Error('相机画面启动超时')), 8000);
+        })
+      ]);
+    } finally {
+      clearTimeout(playTimer);
+    }
+    if (run !== cameraRun) throw new DOMException('已停止','AbortError');
+    $('camera-toggle').disabled = false;
+  }
+
   async function toggleMirror() {
     if (mirrorStream) { stopMirror(); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
@@ -577,29 +603,9 @@
     }
     const run = ++cameraRun;
     $('camera-toggle').disabled = true;
-    $('camera-message').textContent = '正在打开镜头';
+    const cameraReady = openMirrorCamera(run);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-      if (run !== cameraRun) { stream.getTracks().forEach((track) => track.stop()); return; }
-      mirrorStream = stream;
-      const video = $('camera-video');
-      stage.classList.add('camera-on');
-      spots.showCamera(true);
-      video.srcObject = stream;
-      let playTimer;
-      try {
-        await Promise.race([
-          video.play(),
-          new Promise((_, reject) => {
-            playTimer = setTimeout(() => reject(new Error('相机画面启动超时')), 8000);
-          })
-        ]);
-      } finally {
-        clearTimeout(playTimer);
-      }
-      if (run !== cameraRun) { stream.getTracks().forEach((track) => track.stop()); return; }
-      $('camera-toggle').disabled = false;
-      await startTracking(run);
+      await Promise.all([cameraReady, startTracking(run, '', cameraReady)]);
     } catch (error) {
       if (run !== cameraRun) return;
       stopMirror(error.name === 'NotAllowedError'
