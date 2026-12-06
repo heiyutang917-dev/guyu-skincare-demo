@@ -1,0 +1,89 @@
+.welcome-care-heading{display:flex;align-items:center;gap:7px}
+#welcome-care-logged{padding:2px 6px;border-radius:999px;background:#dae7d7;color:#355e46;font-size:9px;font-weight:600;white-space:nowrap}
+.care-log-feedback{display:block;margin-top:9px;padding:7px 12px;width:max-content;border-radius:999px;background:#e1eddf;color:#355f47;font-size:12px}
+.care-log-feedback:empty{display:none}
+#page-growth .growth-overview{grid-template-columns:1.03fr .97fr;align-items:stretch}
+#page-growth .care-observation{display:flex;flex-direction:column;text-align:left;position:relative;background:radial-gradient(ellipse at 55% 76%,#f5f0d8 0%,#e9f0df 55%,#edf3ea 100%);color:#264738}
+.care-observation-heading h2{margin:0;font-size:22px;font-weight:630;line-height:1.35}
+#page-growth #care-observation-progress{margin:7px 0 0;max-width:none;font-size:13px;font-weight:550;color:#315642}
+.care-observation-art{width:min(100%,346px);height:clamp(213px,67vw,250px);margin:3px auto 8px;position:relative;isolation:isolate}
+.care-observation-art::before{content:"";position:absolute;inset:auto 2% 31px;height:48px;background:radial-gradient(ellipse,#6a79562a,transparent 70%);z-index:-1}
+.care-herb{position:absolute;left:0;bottom:1px;width:69%;max-width:222px;height:auto}
+.care-bottle{position:absolute;right:9%;bottom:25px;width:24%;max-width:69px;height:188px;filter:drop-shadow(0 9px 9px #595a423d)}
+.care-bottle-cap{
+  position:absolute;z-index:1;inset:0 0 auto;height:50px;
+  border-radius:48% 48% 11% 11% / 14% 14% 9% 9%;
+  border:1px solid #e0b983;
+  background:
+    repeating-radial-gradient(ellipse at 79% -54%,transparent 0 3px,#9c682522 3.7px 4.3px,transparent 5.1px 7px),
+    repeating-linear-gradient(85deg,#905a2714 0 .6px,transparent 1.3px 2.6px),
+    linear-gradient(96deg,#be8958,#f7d9a5 20%,#e1aa70 69%,#b78150 100%);
+  box-shadow:inset 0 2px 1px #ffe6b9,inset 0 -3px 4px #82512c48;
+}
+.care-bottle-body{
+  position:absolute;inset:47px 0 0;overflow:hidden;
+  border:1px solid #fffdf2;border-radius:18% 18% 20% 20% / 8% 8% 5% 5%;
+  background:linear-gradient(104deg,#c9cfc8 0%,#fefcf2 21%,#f5f4ec 43%,#e6e9dd 73%,#b5beb0 100%);
+  box-shadow:inset 0 3px 4px #8a9d8e47,inset 0 -5px 3px #8d9a8a5e;
+}
+.care-bottle-liquid{
+  position:absolute;inset:auto 2px 7px;
+  height:calc(var(--care-liquid,0) * (100% - 9px));overflow:hidden;
+  border-radius:50% 50% 6% 6% / 4px 4px 3px 3px;
+  background:linear-gradient(115deg,#d5a85999,#f3d49cbf 43%,#ceaa6cce);
+  transition:height .65s cubic-bezier(.2,.7,.2,1);
+}
+.care-bottle-liquid::before{content:"";position:absolute;inset:0 0 auto;height:4px;border-radius:50%;background:linear-gradient(90deg,#fae5adc9,#fff3cac9,#b98d4a45)}
+.care-bottle-reflection{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(0deg,#909a882b,#fffdf4a1 4px,#fffff571 7px,transparent 10px),
+    linear-gradient(100deg,#f7f7f02a,#fffdfa88 16%,transparent 36%,#fffff830 73%,#e4eae04a);
+}
+.care-bottle-brand,.care-bottle-label{position:absolute;inset-inline:0;text-align:center;line-height:1;color:#28352d}
+.care-bottle-brand{top:19%;font-family:"Songti SC","Noto Serif SC",SimSun,serif;font-size:15px;font-weight:550;letter-spacing:.04em}
+.care-bottle-label{bottom:19%;font-size:8px;letter-spacing:.09em;color:#473723}
+#page-growth .care-observation-foot{margin-top:auto}
+#page-growth .care-observation-foot p{margin:0;max-width:none;font-size:12px;color:#4a6354}
+#page-growth #care-observation-complete{font-family:inherit;font-size:15px;font-weight:630;color:#2c563d}
+.care-review-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.care-review-actions>button{min-height:42px;padding:9px 12px;font-size:12px}
+.care-review-actions>button[hidden],#care-observation-complete[hidden],#care-observation-note[hidden]{display:none}
+.care-plant-caption{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+#page-growth .care-plant-caption strong{font-family:inherit;font-size:14px;font-weight:650;color:#315642}
+#care-plant-stage{padding:3px 8px;border-radius:999px;background:#dce6cb;color:#3e5d39;font-size:11px}
+.care-observation:has([data-stage="bud"],[data-stage="flower"],[data-stage="bloom"]) #care-plant-stage{background:#e7dfee;color:#624c77}
+.care-plant-source{margin-top:10px;padding-top:7px;border-top:1px solid #46654b21;font-size:12px;color:#395744}
+.care-plant-source summary{cursor:pointer;padding:5px 0;min-height:30px}
+#page-growth .care-plant-source p{padding:3px 0 5px;line-height:1.55}
+.care-plant-source a{display:inline-block;margin:3px 12px 3px 0;color:#385944;font-size:11px;text-underline-offset:3px}
+.care-calendar #range-label{font-size:11px;color:#506b5b;white-space:nowrap}
+.care-calendar .day-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:18px 0}
+.care-calendar .day-cell>span{font-size:11px;color:#496553}
+.care-calendar .day-cell.done>span{background:#4f775e;border-color:#4f775e;color:#fff}
+.care-calendar .day-cell.future>span{border-style:dashed;color:#6e8174;background:#f8faf4}
+.care-calendar .day-cell.today>span{outline:1px solid #648d75;outline-offset:1px}
+.care-calendar .day-grid:empty{display:none}
+
+.care-review-dialog{width:min(620px,calc(100% - 20px));max-width:none;max-height:min(83vh,760px);max-height:min(83dvh,760px);padding:0;overflow:hidden;border:1px solid #fafff6;border-radius:28px;background:#f3f7ef;color:#26483b;box-shadow:0 18px 65px #203c2d55}
+.care-review-dialog[open]{display:flex;flex-direction:column}
+.care-review-dialog::backdrop{background:#19362b70;backdrop-filter:blur(4px)}
+.care-review-head{display:flex;align-items:start;justify-content:space-between;gap:10px;padding:20px clamp(17px,5vw,27px) 14px;border-bottom:1px solid #d7e4d8}
+.care-review-head h2{margin:0;font-size:22px;line-height:1.35}
+.care-review-head p{margin:5px 0 0;font-size:12px;color:#526e5e}
+.care-review-head button{flex:none;width:44px;min-height:44px;font-size:22px}
+.care-review-content{overflow:auto;overscroll-behavior:contain;padding:16px clamp(17px,5vw,27px) 24px}
+.care-review-summary{padding:14px 15px;background:#e2eddf;border-radius:15px}
+.care-review-summary strong{font-size:16px}
+.care-review-summary p{margin:5px 0 0;color:#3b624a;font-size:13px;line-height:1.55}
+#care-review-days{padding:0;margin:10px 0 0;list-style:none}
+.care-review-day{padding:13px 0;border-bottom:1px solid #d9e5d9}
+.care-review-day-head{display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.care-review-day-head time{font-weight:650;color:#315643}
+.care-review-day-head span,.care-review-empty{color:#506b5d}
+.care-review-empty{margin:6px 0 0;font-size:12px}
+.care-review-facts{margin:6px 0 0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 8px;font-size:12px;line-height:1.55}
+.care-review-facts dt{color:#436a56;font-weight:600}
+.care-review-facts dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:620px){#page-growth .growth-overview{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.care-bottle-liquid{transition:none}}
