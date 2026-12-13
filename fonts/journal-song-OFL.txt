@@ -1,5 +1,9 @@
-Source font: Noto Serif SC. This derivative is named Journal Song and contains a subset of website title glyphs.
-Copyright 2017-2023 Adobe (http://www.adobe.com/).
+Journal Song and Journal Song Extended are subsets of Noto Serif SC Regular (400).
+Source https://registry.npmjs.org/@fontsource/noto-serif-sc/-/noto-serif-sc-5.3.2.tgz
+Source file noto-serif-sc-chinese-simplified-400-normal.woff2
+Upstream https://github.com/google/fonts/tree/main/ofl/notoserifsc
+The web subsets have been renamed and are distributed under the SIL Open Font License 1.1.
+Copyright 2017-2024 Adobe (http://www.adobe.com/).
 Copyright 2012 Google Inc. All Rights Reserved.
 
 This Font Software is licensed under the SIL Open Font License,

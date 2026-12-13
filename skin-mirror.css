@@ -3,14 +3,14 @@
 #camera-stage .care-pins{position:absolute;inset:0;pointer-events:none;z-index:5}
 #camera-stage .care-pins button{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;height:28px;min-height:0;
   background:rgba(249,252,244,.91);border:1px solid #fffc;border-radius:16px;padding:0;
-  color:#224634;box-shadow:0 2px 9px #142c2321;font:500 11px/1.1 system-ui;white-space:nowrap}
+  color:#224634;box-shadow:0 2px 9px #142c2321;font:500 11px/1.1 var(--guyu-text);white-space:nowrap}
 #camera-stage .care-pins .lit{color:white;background:#35664edb}
 #camera-stage.plain-camera .care-pins,#page-mirror:has(.plain-camera) .care-lens,
 #camera-stage .care-pins [hidden],#page-mirror .care-lens[hidden]{display:none!important}
 #page-mirror .care-lens{position:fixed;z-index:9;bottom:calc(60px + max(0px,env(safe-area-inset-bottom)));right:max(5vw,50% - 300px);width:min(342px,90vw);
   max-height:min(36dvh,272px);display:flex;flex-direction:column;gap:5px;padding:10px 12px;
   border-radius:23px;background:#f2f8eeef;border:1px solid #fff;backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);box-shadow:0 4px 22px #193b3026;color:#234735;font:13px/1.5 system-ui}
+  -webkit-backdrop-filter:blur(18px);box-shadow:0 4px 22px #193b3026;color:#234735;font:13px/1.5 var(--guyu-text)}
 #page-mirror .care-lens :is(.care-head,.care-choices,.care-product,.care-line),#page-mirror .care-lens.compact{
   display:flex;align-items:center;justify-content:space-between;gap:5px;flex-direction:row}
 #page-mirror .care-lens.compact{padding:7px 9px;width:min(90vw,470px);font-size:12px;flex-wrap:wrap}
@@ -27,7 +27,7 @@
 }
 #page-mirror .care-lens .care-head strong{font-size:15px;font-weight:500}
 #page-mirror .care-lens :is(button,select){border-radius:18px;border:1px solid #d3e3d7;background:#fff9;
-  color:#234735;min-height:34px;padding:4px 9px;white-space:nowrap;cursor:pointer;font:12px system-ui}
+  color:#234735;min-height:34px;padding:4px 9px;white-space:nowrap;cursor:pointer;font:var(--type-medium) var(--type-note) var(--guyu-text)}
 #page-mirror .care-lens select:first-child{min-width:0;flex:1}
 #page-mirror .care-lens .care-line{font-size:12px;color:#456153;padding:3px 0}
 #page-mirror .care-lens p{margin:5px 0}

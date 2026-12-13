@@ -1,43 +1,162 @@
+/* Noto Serif SC Regular, SIL OFL 1.1. See fonts/journal-song-OFL.txt.
+   Only preload the core. Extended ranges are consulted when a glyph is absent. */
 @font-face {
   font-family: "Journal Song";
-  src: url("./fonts/journal-song.woff2") format("woff2");
+  src: url("./fonts/journal-song.woff2?v=20261213-type1") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
-
-:root {
-  --guyu-display: "Journal Song", "Songti SC", STSong, "Noto Serif SC", SimSun, serif;
-  --guyu-text: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --guyu-muted-text: #4e6657;
-}
-
-body {
-  font-family: var(--guyu-text);
-}
-
-body :is(
-  .welcome-brand > strong, .welcome-body h1,
-  .page-heading h1, .section-heading h2, .focus-header h1,
-  .catalog-card h3, .skin-map-header h2, .care-observation-heading h2,
-  .care-review-head h2, .ai-product-hero h2, .life-review h2, .life-modal h2,
-  .care-plant-caption strong, .care-bottle-brand
-) {
-  font-family: var(--guyu-display);
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-1.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
   font-weight: 400;
+  font-display: swap;
+  unicode-range: U+4e00-59ff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-2.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+5a00-65ff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-3.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+6600-71ff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-4.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+7200-7dff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-5.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+7e00-89ff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-6.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+8a00-95ff;
+}
+@font-face {
+  font-family: "Journal Song Extended";
+  src: url("./fonts/journal-song-7.woff2?v=20261213-type1") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+9600-a1ff;
+}
+:root {
+  --guyu-display: "Journal Song", "Journal Song Extended", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", STSong, SimSun, serif;
+  --guyu-text: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --guyu-muted-text: #4e6657;
+  --type-hero: clamp(38px, 5vw, 52px);
+  --type-page: clamp(28px, 4vw, 36px);
+  --type-section: 22px;
+  --type-card: 17px;
+  --type-copy: 15px;
+  --type-note: 13px;
+  --type-action: 15px;
+  --type-regular: 400;
+  --type-medium: 500;
+  --type-title-leading: 1.45;
+  --type-copy-leading: 1.7;
+  --type-title-tracking: .04em;
+  --type-copy-tracking: .01em;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-synthesis: none;
-  letter-spacing: .045em;
 }
-
-body :is(.welcome-body h1, .page-heading h1) {
-  letter-spacing: .06em;
+@media(max-width:700px) {
+  :root {
+    --type-hero: clamp(30px, 8.6vw, 34px);
+    --type-page: clamp(26px, 7.1vw, 28px);
+    --type-section: 21px;
+    --type-card: 16px;
+    --type-copy: 14px;
+    --type-note: 12px;
+    --type-action: 14px;
+  }
 }
-
-body :is(.catalog-card h3, .skin-map-header h2) {
-  line-height: 1.55;
-  letter-spacing: .025em;
+body {
+  font: var(--type-regular) var(--type-copy)/var(--type-copy-leading) var(--guyu-text);
+  letter-spacing: var(--type-copy-tracking);
 }
+body :is(button, input, textarea, select, option, .welcome-brand) { font-family: var(--guyu-text) }
+body :is(h1,h2,h3,h4) { font-synthesis: none }
+body :is(.welcome-brand > strong, .welcome-body h1, .page-heading h1, .focus-header h1,
+  .section-heading h2, .health-analysis h2, .life-review h2, .life-modal h2,
+  .skin-map-header h2, .care-observation-heading h2, .care-review-head h2,
+  .mirror-panel h2, .spot-sheet-head h2, .scan-modal h2, .care-bottle-brand) {
+  font-family: var(--guyu-display);
+  font-weight: var(--type-regular);
+  font-style: normal;
+  font-size: var(--type-section);
+  line-height: var(--type-title-leading);
+  letter-spacing: var(--type-title-tracking);
+}
+body :is(.welcome-body h1, .page-heading h1, .section-heading h2, .life-review h2, .health-analysis h2)
+  :is(em,strong,span,b) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+body .welcome-body h1 { font-size: var(--type-hero) }
+body .welcome-brand > strong { font-size: clamp(24px, 6.7vw, 30px); line-height: 1.2 }
+body .page-heading h1 { font-size: var(--type-page) }
+/* Keep the compact camera header, ingredient steps and bottle label inside their original bounds. */
+body .care-bottle-brand { font-size: 15px; line-height: 1 }
+body .focus-header h1 { font-size: clamp(18px, 5vw, 21px) }
+body .skin-map-header h2 { font-size: clamp(15px, 4.35vw, 21px) }
+body .ar-sheet .mechanism-heading h2 { font-size: var(--type-section) }
 
+body :is(.catalog-card h3, .product-text h3, .why-card h3, .evidence-card h3,
+  .health-analysis h3, .ai-product-hero h2, .ai-intro h2, .life-invite h2, .feature-card strong,
+  .ritual-main strong, .timeline-text strong, .spot-history h3),
+#page-today .why-card h3 {
+  font: var(--type-medium) var(--type-card)/1.45 var(--guyu-text);
+  letter-spacing: var(--type-copy-tracking);
+}
+body :is(.page-heading p, .welcome-intro p, .product-text p, .why-card p, .note-bar p,
+  .step-copy p, .timeline-text p, .life-invite p, .life-review p, .life-modal p,
+  .health-advice-card p, .ai-bubble, .ai-message p, .ai-intro p, .catalog-detail-body p, .observe-body p) {
+  font: var(--type-regular) var(--type-copy)/var(--type-copy-leading) var(--guyu-text);
+  letter-spacing: var(--type-copy-tracking);
+}
+body :is(.subtle, .catalog-count, .catalog-family, .catalog-kind, .catalog-benefit,
+  .growth-legend, .section-kicker, .life-overline, .health-observation, .health-foot, .health-how p,
+  .health-advice-card details p, .spot-history-summary, .care-review-head p, .care-plant-caption p) {
+  font: var(--type-regular) var(--type-note)/1.6 var(--guyu-text);
+  letter-spacing: var(--type-copy-tracking);
+}
+body :is(.primary-btn, .secondary-btn, .welcome-start, .life-feelings button, .choice-row button,
+  .catalog-select, .catalog-filters button, .reflection-actions .primary-btn, .ar-task-actions > .primary-btn, .ai-suggestions button) {
+  font: var(--type-medium) var(--type-action)/1.45 var(--guyu-text);
+  letter-spacing: var(--type-copy-tracking);
+}
+/* Smaller controls share the body family and avoid simulated bold on mobile. */
+body :is(.welcome-history, .camera-toggle, .life-segment button, .step-tabs button, .ai-bubble small) {
+  font-family: var(--guyu-text);
+  font-size: var(--type-note);
+  font-weight: var(--type-medium);
+}
+/* Keep the existing muted colours and the paired Latin / Chinese captions. */
 body :is(.welcome-intro p, .catalog-count, .catalog-family, .catalog-kind,
   .catalog-benefit, .growth-legend, .timeline-text p, .subtle) {
   color: var(--guyu-muted-text);

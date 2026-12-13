@@ -4,7 +4,7 @@
 .care-log-feedback:empty{display:none}
 #page-growth .growth-overview{grid-template-columns:1.03fr .97fr;align-items:stretch}
 #page-growth .care-observation{display:flex;flex-direction:column;text-align:left;position:relative;background:radial-gradient(ellipse at 55% 76%,#f5f0d8 0%,#e9f0df 55%,#edf3ea 100%);color:#264738}
-.care-observation-heading h2{margin:0;font-size:22px;font-weight:630;line-height:1.35}
+.care-observation-heading h2{margin:0}
 #page-growth #care-observation-progress{margin:7px 0 0;max-width:none;font-size:13px;font-weight:550;color:#315642}
 .care-observation-art{width:min(100%,346px);height:clamp(213px,67vw,250px);margin:3px auto 8px;position:relative;isolation:isolate}
 .care-observation-art::before{content:"";position:absolute;inset:auto 2% 31px;height:48px;background:radial-gradient(ellipse,#6a79562a,transparent 70%);z-index:-1}
@@ -41,7 +41,7 @@
     linear-gradient(100deg,#f7f7f02a,#fffdfa88 16%,transparent 36%,#fffff830 73%,#e4eae04a);
 }
 .care-bottle-brand,.care-bottle-label{position:absolute;inset-inline:0;text-align:center;line-height:1;color:#28352d}
-.care-bottle-brand{top:19%;font-family:"Songti SC","Noto Serif SC",SimSun,serif;font-size:15px;font-weight:550;letter-spacing:.04em}
+.care-bottle-brand{top:19%}
 .care-bottle-label{bottom:19%;font-size:8px;letter-spacing:.09em;color:#473723}
 #page-growth .care-observation-foot{margin-top:auto}
 #page-growth .care-observation-foot p{margin:0;max-width:none;font-size:12px;color:#4a6354}
@@ -69,7 +69,7 @@
 .care-review-dialog[open]{display:flex;flex-direction:column}
 .care-review-dialog::backdrop{background:#19362b70;backdrop-filter:blur(4px)}
 .care-review-head{display:flex;align-items:start;justify-content:space-between;gap:10px;padding:20px clamp(17px,5vw,27px) 14px;border-bottom:1px solid #d7e4d8}
-.care-review-head h2{margin:0;font-size:22px;line-height:1.35}
+.care-review-head h2{margin:0}
 .care-review-head p{margin:5px 0 0;font-size:12px;color:#526e5e}
 .care-review-head button{flex:none;width:44px;min-height:44px;font-size:22px}
 .care-review-content{overflow:auto;overscroll-behavior:contain;padding:16px clamp(17px,5vw,27px) 24px}

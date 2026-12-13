@@ -11,7 +11,7 @@
 #camera-message{font-size:11px;color:#4e6a59}
 #page-mirror .camera-foot{font-size:10px}
 .mechanism-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
-.mechanism-heading h2{font-size:24px!important;margin:7px 0 0!important;line-height:1.2!important}
+.mechanism-heading h2{margin:7px 0 0!important}
 .mechanism-counter{font-size:10px;letter-spacing:.04em;color:#73867a;background:#e9f0e8;border-radius:20px;padding:8px 11px;white-space:nowrap}
 .mechanism-scene{position:relative;min-height:235px;border:1px solid #fff;border-radius:21px;background:linear-gradient(145deg,#f4f6ef,#e7efe5);overflow:hidden;color:var(--skin-accent)}
 .mechanism-label{display:block;padding:14px 15px 0;font-size:10px;color:#697e6d}
