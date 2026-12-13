@@ -161,10 +161,21 @@
     } catch (error) { throw new Error(error.message || '无法读取健康导出文件，请检查文件是否完整'); }
   }
 
+  // An explicit edit overrides that metric only; the imported file stays intact.
+  function effectiveImport(manual, health) {
+    const result = { ...health };
+    for (const field of ['sleepMinutes','activityMinutes']) {
+      if (manual?.overrides?.[field] && num(manual[field],1440)) delete result[field];
+    }
+    return result;
+  }
+
   function adviceFor({ day, manual = {}, health = {}, care = {}, goalMinutes = null }) {
+    health = effectiveImport(manual, health);
     const source = health.sleepMinutes === undefined ? '手动填写' : '导入文件';
     const sleep = health.sleepMinutes ?? manual.sleepMinutes, activity = health.activityMinutes ?? manual.activityMinutes;
-    const feeling = manual.feeling || care.feeling;
+    const feeling = Array.isArray(care.diaryFeelings) ? care.feeling :
+      [manual.feeling, care.feeling].includes('irritated') ? 'irritated' : manual.feeling || care.feeling;
     const dryURL = 'https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin';
     if (feeling === 'irritated') return [{ id: 'irritated', title: '先照顾不适', fact: `${day}，你记录了刺痛或明显泛红`, action: '暂停引起不适的产品，避免搓揉与叠加新产品，若持续或加重请咨询皮肤科医生', boundary: '依据你的肤感提醒，不能判断具体病因', url: dryURL }];
     const output = [];
@@ -181,9 +192,7 @@
     const element = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; };
     const entries = () => Object.fromEntries(Object.entries(read().records || {}).filter(([key]) => validKey(key) && key <= today()).map(([key, value]) => [key, normalizeRecord(value)]).filter(([, value]) => value));
     const record = key => validKey(key) && key <= today() ? normalizeRecord(read().records?.[key]) : null;
-    $('life-review').insertAdjacentHTML('afterend', '<section class="health-analysis" id="health-analysis" aria-labelledby="health-analysis-title"><header><span class="life-overline">生活数据 × 自述肤感</span><h2 id="health-analysis-title">给今天一点具体的照顾</h2></header><div id="health-import-summary"></div><div id="health-advice-list"></div><p class="health-foot">本地规则分析 · 建议依据可查看</p></section>');
-    $('life-health-modal').querySelector('section').innerHTML = `<button type="button" class="life-modal-close" data-life-action="close" aria-label="关闭健康数据说明">×</button><span class="life-overline">HealthKit 尚未接入 · 网页支持文件导入</span><h2 id="life-health-title">让日常，成为有依据的回顾</h2><p>iPhone 浏览器不能直接申请苹果健康权限，你可以主动选择导出文件，由本网页在手机本地读取</p><details class="health-how"><summary>怎样准备苹果健康文件</summary><ol><li>打开 iPhone「健康」，点右上角头像</li><li>选择「导出所有健康数据」，保存 ZIP 到「文件」</li><li>回到这里选择 ZIP，也可选择解压后的 export.xml</li></ol><p>导出包可能包含很多健康信息，本网页只提取最近 28 天所选项目，不保留原文件或其他类型数据</p><a href="https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios" target="_blank" rel="noopener">苹果导出说明 ↗</a></details><fieldset class="health-types"><legend>导入后保留哪些摘要</legend><label><input type="checkbox" id="health-sleep" checked> 睡眠</label><label><input type="checkbox" id="health-activity" checked> 活动时间</label><label><input type="checkbox" id="health-hrv"> HRV SDNN · 可选</label></fieldset><label class="health-file-label">选择健康 ZIP／XML／JSON<input type="file" id="health-file" accept=".zip,.xml,.json,application/zip,text/xml,application/json"></label><p id="health-file-status" class="life-status" role="status"></p><div id="health-preview" hidden><div id="health-preview-copy"></div><button type="button" id="health-confirm" class="primary-btn">确认导入到本机</button><button type="button" id="health-cancel" class="life-text">取消本次导入</button></div><div class="health-goal"><label for="health-goal">自己的睡眠目标 · 选填</label><select id="health-goal"><option value="">暂不设置</option value="360">6 小时</option><option value="390">6.5 小时</option><option value="420">7 小时</option><option value="450">7.5 小时</option><option value="480">8 小时</option><option value="510">8.5 小时</option><option value="540">9 小时</option></select><button type="button" id="health-save-goal" class="life-button">保存个人目标</button></div><p class="life-privacy">文件在当前浏览器处理，不上传服务器<br>导入与手动记录分别保存，这不是苹果健康实时同步</p><button type="button" id="health-delete" class="life-text life-danger">清除已导入的健康摘要</button><p id="health-management-status" class="life-status" role="status"></p><button type="button" class="primary-btn" data-life-action="close">完成，回看护理建议</button>`;
-    document.querySelectorAll('[data-life-action="health"]').forEach(button => { button.textContent = '健康数据与护理建议 ↗'; });
+    $('life-health-modal').querySelector('section').innerHTML = `<button type="button" class="life-modal-close" data-life-action="close" aria-label="关闭健康数据说明">×</button><span class="life-overline">仅在本机处理</span><h2 id="life-health-title">导入健康数据</h2><p>iPhone 浏览器不能直接申请苹果健康权限，你可以主动选择导出文件，由本网页在手机本地读取</p><details class="health-how"><summary>怎样准备苹果健康文件</summary><ol><li>打开 iPhone「健康」，点右上角头像</li><li>选择「导出所有健康数据」，保存 ZIP 到「文件」</li><li>回到这里选择 ZIP，也可选择解压后的 export.xml</li></ol><p>导出包可能包含很多健康信息，本网页只提取最近 28 天所选项目，不保留原文件或其他类型数据</p><a href="https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios" target="_blank" rel="noopener">苹果导出说明 ↗</a></details><fieldset class="health-types"><legend>导入后保留哪些摘要</legend><label><input type="checkbox" id="health-sleep" checked> 睡眠</label><label><input type="checkbox" id="health-activity" checked> 活动时间</label><label><input type="checkbox" id="health-hrv"> HRV SDNN · 可选</label></fieldset><label class="health-file-label">选择健康 ZIP／XML／JSON<input type="file" id="health-file" accept=".zip,.xml,.json,application/zip,text/xml,application/json"></label><p id="health-file-status" class="life-status" role="status"></p><div id="health-preview" hidden><div id="health-preview-copy"></div><button type="button" id="health-confirm" class="primary-btn">确认导入到本机</button><button type="button" id="health-cancel" class="life-text">取消本次导入</button></div><div class="health-goal"><label for="health-goal">自己的睡眠目标 · 选填</label><select id="health-goal"><option value="">暂不设置</option value="360">6 小时</option><option value="390">6.5 小时</option><option value="420">7 小时</option><option value="450">7.5 小时</option><option value="480">8 小时</option><option value="510">8.5 小时</option><option value="540">9 小时</option></select><button type="button" id="health-save-goal" class="life-button">保存个人目标</button></div><p class="life-privacy">文件在当前浏览器处理，不上传服务器<br>导入与手动记录分别保存，这不是苹果健康实时同步</p><button type="button" id="health-delete" class="life-text life-danger">清除已导入的健康摘要</button><p id="health-management-status" class="life-status" role="status"></p><button type="button" class="primary-btn" data-life-action="close">完成，回看护理建议</button>`;
     function stop() { run++; abort?.abort(); abort = null; preview = null; $('health-preview').hidden = true; }
     $('health-file').addEventListener('change', async () => {
       stop(); const file = $('health-file').files[0]; if (!file) return;
@@ -235,7 +244,7 @@
         if (activity.length) facts.push(`活动合计 ${activity.reduce((a, b) => a + b, 0)} 分钟`);
         if (hrv.length) facts.push(`HRV SDNN ${hrv.length} 天样本均值 ${(hrv.reduce((a, b) => a + b, 0) / hrv.length).toFixed(1)} ms，仅回顾趋势`);
         summary.append(element('p', '', facts.join(' · ')), element('small', '', read().method || '以所选文件的数据口径为准'));
-      } else summary.append(element('p', '', '可在「健康数据与护理建议」中导入苹果健康文件，也可继续手动记录'));
+      } else summary.append(element('p', '', '可在「健康导入」中选择文件'));
       const candidate = [...new Set([...Object.keys(manual()), ...Object.keys(care()), ...days])].filter(key => validKey(key) && key <= today() && key >= keyOf(from)).sort().at(-1) || today();
       const cards = adviceFor({ day: candidate, manual: manual()[candidate] || {}, health: all[candidate] || {}, care: care()[candidate] || {}, goalMinutes: read().goalMinutes });
       const list = $('health-advice-list'); list.replaceChildren();
@@ -256,5 +265,5 @@
     }
     return { render, appendTimeline, hasDay: key => !!record(key), sleepAt: key => record(key)?.sleepMinutes };
   }
-  window.GUYU_HEALTH = { parseFile, jsonRecords, xmlParser, aggregate, adviceFor, normalizeRecord, create };
+  window.GUYU_HEALTH = { effectiveImport, parseFile, jsonRecords, xmlParser, aggregate, adviceFor, normalizeRecord, create };
 })();

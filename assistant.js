@@ -8,7 +8,6 @@
     return url.href.replace(/\/$/, '');
   }
   function create({ product, feelings, navigate }) {
-    document.querySelector('#page-today .journey-actions').insertAdjacentHTML('beforeend', '<button type="button" class="journey-link" data-journey="assistant">问问这一款 ↗</button>');
     document.querySelector('.main-content').insertAdjacentHTML('beforeend', `
       <section class="page assistant-page" id="page-assistant" aria-labelledby="assistant-title">
         <div class="focus-header"><button type="button" class="round-button" data-focus-back aria-label="返回">‹</button><h1 id="assistant-title">知肤答疑</h1><button type="button" class="round-button" id="ai-settings-button" aria-label="连接设置" aria-controls="ai-settings" aria-expanded="false">⋯</button></div>

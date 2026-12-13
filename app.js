@@ -23,7 +23,6 @@
   let activeTab = 'welcome';
   let previousFocus = null;
   let routeReady = false;
-  let draftRatings = {};
   let catalogFamily = 'all';
   const stage = $('camera-stage');
   const handToggle = $('camera-hand');
@@ -55,16 +54,8 @@
   $('page-products').insertAdjacentHTML('afterbegin', '<div class="journey-bar"><button type="button" data-journey="welcome">← 首页</button><span class="journey-progress">01 <i></i> 02 <i></i> 03</span></div>');
   $('page-mirror').insertAdjacentHTML('afterbegin', '<div class="journey-bar"><button type="button" data-journey="products">← 产品</button><span class="journey-progress">第 2 步 / 共 3 步</span><button type="button" data-journey="today">去记录 →</button></div>');
   $('page-mirror').querySelector('.mirror-layout').insertAdjacentHTML('afterend', '<div class="journey-actions"><button type="button" class="primary-btn" data-journey="today">下一步，记录感受 ↗</button><button type="button" class="journey-link" data-journey="products">更换产品</button></div>');
-  $('page-today').insertAdjacentHTML('afterbegin', '<div class="journey-bar"><button type="button" data-journey="mirror">← AR 护理</button><span class="journey-progress">第 3 步 / 共 3 步</span><button type="button" data-journey="growth">稍后记录 →</button></div><div class="journey-current">本次护理 <strong class="journey-product"></strong></div>');
-  $('page-today').querySelector('.note-bar').insertAdjacentHTML('afterend', '<div class="journey-actions"><button type="button" class="primary-btn" data-journey="growth">查看护理日记 ↗</button><button type="button" class="journey-link" data-journey="products">再选一款</button></div>');
-  $('page-growth').insertAdjacentHTML('afterbegin', '<div class="journey-bar"><button type="button" data-journey="welcome">← 首页</button><span class="journey-progress">每一天，都算数</span><button type="button" data-journey="products">开始护理 →</button></div>');
-  $('page-growth').insertAdjacentHTML('beforeend', '<div class="journey-actions"><button type="button" class="primary-btn" data-journey="products">再选一款产品 ↗</button><button type="button" class="journey-link" data-journey="welcome">结束，回到首页</button></div>');
-  document.querySelector('.three-grid')?.previousElementSibling?.classList.add('feature-heading');
   $('page-products').querySelector('h1').textContent = '今天，用哪一款？';
   $('page-products').querySelector('.page-heading p').innerHTML = '选择手边的产品，一起看看它如何起作用。<span class="catalog-size">已收录 <strong id="catalog-total">16</strong> 款谷雨产品</span>';
-  $('growth-title').textContent = '你的护理日记';
-  $('page-growth').querySelector('.page-heading p').textContent = '每一次记录，都是照顾自己的痕迹。';
-  $('today-focus').querySelector('h2').textContent = '记录今天的护理';
   $('welcome-date').textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(new Date());
 
   // Dedicated task screens keep camera and conversation separate from the journal
@@ -86,6 +77,7 @@
   }
   function openPrinciple() { arDrawer.hidden = false; arDrawer.querySelector('.ar-sheet').focus(); }
   $('ar-open-principle').addEventListener('click', openPrinciple);
+  $('mirror-to-growth')?.addEventListener('click',()=>showTab('trends'));
   $('ar-close-principle').addEventListener('click', () => closePrinciple());
   arDrawer.addEventListener('click', event => { if (event.target === arDrawer) closePrinciple(); });
   document.addEventListener('keydown', event => {
@@ -174,7 +166,7 @@
   const lifestyle = window.GUYU_LIFESTYLE.create({
     readAll: () => state.lifestyle && typeof state.lifestyle === 'object' && !Array.isArray(state.lifestyle) ? state.lifestyle : {},
     writeAll: entries => commitState(current => ({ ...current, lifestyle: entries })),
-    today, navigate: (tab) => showTab(tab), refresh: () => render()
+    today, navigate: key => diary.open(key, 2, false), refresh: () => render()
   });
   const health = window.GUYU_HEALTH.create({
     read: () => state.healthImport && typeof state.healthImport === 'object' ? state.healthImport : {},
@@ -182,16 +174,11 @@
     manual: () => state.lifestyle || {}, care: () => state.records, today, refresh: () => render()
   });
   const careSources = {
-    root: $('page-growth'),
+    root: $('page-trends'),
     snapshot: () => ({ anchor: state.observationStart, records: state.records, today: today() }),
     productName: id => productById(id)?.short,
     skinFeelings: (key, day) => {
-      const labels = window.GUYU_LIFESTYLE.feelings;
-      const manualFeeling = lifestyle.getEntry(key)?.feeling;
-      const values = [...new Set([labels[day.feeling], labels[manualFeeling]].filter(value => typeof value === 'string'))];
-      for (const [field, label] of [['dry', '干燥'], ['dull', '暗沉']]) {
-        if (Number.isInteger(day[field]) && day[field] >= 0 && day[field] <= 4) values.push(label + ' ' + day[field] + '/4');
-      }
+      const values = window.GUYU_DIARY.tags(day, lifestyle.getEntry(key));
       const { regions, feelings } = window.GUYU_SKIN_SPOTS;
       for (const [region, label] of Object.entries(regions)) {
         const feeling = day.skinSpots?.[region];
@@ -287,17 +274,13 @@
       });
     }catch{$('camera-message').textContent='暂时无法打开留影，请重试';}
   });
-  function fold(selector, title) {
-    const node = document.querySelector(selector); if (!node) return;
-    const details = document.createElement('details'); details.className = 'compact-disclosure';
-    const summary = document.createElement('summary'); summary.textContent = title;
-    node.before(details); details.append(summary, node);
-  }
-  fold('#page-today .note-bar', '使用提醒与品牌依据');
-  fold('#page-growth .insight-card', '怎样理解这些变化');
-  $('page-growth').querySelector('.page-heading p').textContent = '护理与生活，慢慢留在这里';
-  $('today-focus').querySelector('h2').textContent = '给今天留个记录';
-  document.querySelector('#today-focus > .subtle').textContent = '当前浏览器保存';
+  const diary = window.GUYU_DIARY.create({
+    today, dateKey, record, products, activeProduct, commitState,
+    manual: key => lifestyle.getEntry(key) || {},
+    imported: key => window.GUYU_HEALTH.normalizeRecord(state.healthImport?.records?.[key]) || {},
+    goal: () => state.healthImport?.goalMinutes, range: lifestyle.getRange,
+    navigate: showTab, refresh: render, scan: openScanner
+  });
   const assistant = window.GUYU_ASSISTANT.create({
     product: () => activeProduct(),
     feelings: () => {
@@ -321,10 +304,6 @@
       ...current, records: { ...current.records, [key]: update(current.records[key] || {}) }
     }), keepInMemory);
   }
-  function updateToday(change) {
-    updateRecord(today(), day => ({ ...day, ...change }), true);
-    render();
-  }
   function updateSkinSpot(key, side, feeling) {
     const { regions, feelings } = window.GUYU_SKIN_SPOTS;
     if (!Object.hasOwn(regions, side) || !Object.hasOwn(feelings, feeling) ||
@@ -342,32 +321,8 @@
 
   function renderTodayProduct() {
     const product = activeProduct(); if (!product) return;
-    $('today-product-family').textContent = product.family === '双效护理' ? '谷雨双效护理产品' : `谷雨${product.family}系列`;
-    $('today-product-short').textContent = product.short;
-    $('today-product-name').textContent = product.name;
     assistant.render();
     document.querySelectorAll('.journey-product').forEach((element) => { element.textContent = product.short; });
-    $('today-bottle-name').textContent = product.short;
-    const visual = document.querySelector('.product-bottle');
-    let photo = visual.querySelector('.today-product-photo');
-    if (!photo) {
-      photo = document.createElement('img');
-      photo.id = 'today-product-image';
-      photo.className = 'today-product-photo';
-      photo.onload = () => visual.classList.add('has-photo');
-      photo.onerror = () => visual.classList.remove('has-photo');
-      visual.append(photo);
-    }
-    photo.src = product.image;
-    photo.alt = `谷雨${product.short}官方产品图`;
-    $('today-product-tags').replaceChildren(...[...product.ingredients.slice(0, 2), ...product.effects.slice(0, 1)].map(makeChip));
-    $('today-product-source').href = product.source;
-    $('today-product-source').textContent = `查看${product.sourceType} ↗`;
-    $('today-product-use').textContent = `${product.use} 首次使用可先局部测试；如有不适，请停止使用。`;
-    $('today-use-source').href = product.source;
-    for (const part of ['am', 'pm']) {
-      $(`log-${part}`).querySelector('.ritual-main small').textContent = `当前选择：${product.short}`;
-    }
   }
 
   function renderLab() {
@@ -444,18 +399,29 @@
   function showTab(tab, scrollId, fromHistory = false) {
     if (!$(`page-${tab}`)) return;
     const previous = activeTab;
+    if (previous === 'today' && tab !== 'today') { diary.leave(); if (!$('scan-modal').hidden) closeScanner(); }
+    if (previous==='growth' && tab!=='growth') {
+      diary.resetPhoto();
+      $('diary-day').replaceChildren();
+      document.querySelector('.d-calendar')?.close();
+    }
     activeTab = tab;
-    document.body.classList.toggle('is-focus', ['mirror', 'assistant'].includes(tab));
+    document.body.classList.toggle('is-focus', ['mirror', 'assistant','today'].includes(tab));
     document.body.dataset.screen = tab;
     if (tab !== 'mirror') { closePrinciple(false); spots.close(); }
     else spots.refresh();
     if (tab !== 'assistant') assistant.leave(); else assistant.render();
-    if (tab === 'growth') careObservation.render(); else careObservation.close();
-    if (routeReady && !fromHistory && previous !== tab) history.pushState({ guyuTab: tab, guyuBack: previous }, '', '#' + tab);
+    if (tab === 'trends') careObservation.render(); else careObservation.close();
+    if (routeReady && !fromHistory && previous !== tab) {
+      if(previous==='today') history.replaceState({guyuTab:tab},'','#'+tab);
+      else history.pushState({ guyuTab: tab, guyuBack: previous }, '', '#' + tab);
+    }
 
     document.body.classList.toggle('is-welcome', tab === 'welcome');
     document.querySelectorAll('.page').forEach((el) => el.classList.toggle('active', el.id === `page-${tab}`));
-    const navTab = tab === 'lifestyle' ? 'growth' : ['mirror', 'today'].includes(tab) ? 'products' : tab;
+    if (tab === 'growth') diary.overview(previous !== 'today' && previous !== 'trends');
+    if (tab === 'today') diary.enter(previous);
+    const navTab = tab === 'trends' ? 'growth' : ['mirror', 'today'].includes(tab) ? 'products' : tab;
     document.querySelectorAll('.mobile-nav [data-tab], .ai-dock-button[data-tab], .nav-item[data-tab]').forEach((el) => {
       const current = el.dataset.tab === navTab;
       el.classList.toggle('active', current);
@@ -470,54 +436,13 @@
     if (scrollId) setTimeout(() => $(scrollId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   }
 
-  function renderWhy() {
-    const feeling = record().feeling;
-    const product = activeProduct();
-    const content = {
-      comfortable: ['状态平稳时，把护理做得有规律。', `官网公开资料将${product.short}用于${product.effects.slice(0, 2).join('、')}护理。按产品说明使用，并留意真实肤感。`, '好状态也值得记录；可观察变化需要更长时间和相近条件。'],
-      dry: ['今天，先关注干燥与紧绷。', `${product.short}的公开资料列有${product.effects.includes('保湿') ? '保湿' : product.effects[0]}功效。先观察使用后的实际肤感，不用动画推断屏障状态。`, '若干燥持续或加重，调整使用方式并寻求专业意见。'],
-      irritated: ['出现刺痛或明显泛红时，先暂停。', '暂时不要为了完成打卡继续使用。停止可疑产品；若反应持续或严重，请咨询皮肤科专业人士。', '今天的图谱可以留下一条感受记录，无需完成产品使用。']
-    };
-    const [title, copy, bottom] = content[feeling] || ['今天，先照顾好肌肤的感受。', `已选${product.short}。先记录今天的肤感，再决定是否按说明使用。`, '你的选择会改变今日提示；这不是皮肤诊断。'];
-    $('why-title').textContent = title;
-    $('why-copy').textContent = copy;
-    $('why-bottom').textContent = bottom;
-    document.querySelectorAll('[data-feeling]').forEach((btn) => {
-      const chosen = btn.dataset.feeling === feeling;
-      btn.classList.toggle('selected', chosen);
-      btn.setAttribute('aria-pressed', String(chosen));
-    });
-  }
-
-  function renderRitual() {
-    const r = record();
-    $('welcome-care-logged').hidden = !hasUse(r);
-    for (const part of ['am', 'pm']) {
-      $(`log-${part}`).classList.toggle('done', !!r[part]);
-      $(`log-${part}`).setAttribute('aria-pressed', String(!!r[part]));
-      $(`status-${part}`).textContent = r[part] ? '已完成 ✓' : '标记完成 +';
-      if (r[part]) $(`log-${part}`).querySelector('.ritual-main small').textContent = r[`${part}ProductId`] ? `已记录：${productById(r[`${part}ProductId`])?.short || '产品已更新'}` : '旧版记录：未标注产品';
-    }
-  }
-
   function recentDays(count) { return Array.from({ length: count }, (_, i) => dayAt(i - count + 1)); }
   function hasUse(r) { return !!(r?.am || r?.pm); }
   function renderGrowth() {
     careObservation.render();
 
-    for (const [kind, id] of [['dry', 'dry-rating'], ['dull', 'dull-rating']]) {
-      const selected = Number.isInteger(draftRatings[kind]) ? draftRatings[kind] : record()[kind];
-      $(id).replaceChildren(...Array.from({ length: 5 }, (_, score) => {
-        const button = document.createElement('button'); button.type = 'button'; button.textContent = String(score);
-        button.dataset.rating = kind; button.dataset.score = String(score);
-        button.title = `${kind === 'dry' ? '干燥紧绷' : '暗沉'}程度 ${score}`;
-        button.className = selected === score ? 'selected' : '';
-        button.setAttribute('aria-pressed', String(selected === score));
-        return button;
-      }));
-    }
-
-    const recent = recentDays(lifestyle.getRange()).reverse().map((d) => ({ d, r: record(dateKey(d)) })).filter(({ d, r }) => hasUse(r) || r.feeling || Number.isInteger(r.dry) || Number.isInteger(r.dull) || lifestyle.hasEntry(dateKey(d)) || health.hasDay(dateKey(d)));
+    const recent = recentDays(lifestyle.getRange()).reverse().map(d => ({ d, r: record(dateKey(d)) }))
+      .filter(({d}) => diary.hasData(dateKey(d)));
     const timeline = $('timeline-list'); timeline.replaceChildren();
     if (!recent.length) {
       const empty = document.createElement('div'); empty.className = 'empty-timeline'; empty.textContent = '还没有记录。完成一次今日护理，或保存一次肤感，这里就会长出第一条时间线。'; timeline.append(empty);
@@ -526,16 +451,14 @@
       const when = document.createElement('div'); when.className = 'timeline-date'; when.textContent = dateLabel(d);
       const weekday = document.createElement('small'); weekday.textContent = new Intl.DateTimeFormat('zh-CN', { weekday: 'long' }).format(d); when.append(weekday);
       const body = document.createElement('div'); body.className = 'timeline-text';
-      const title = document.createElement('strong'); title.textContent = hasUse(r) ? `${r.am ? '晨间' : ''}${r.am && r.pm ? ' + ' : ''}${r.pm ? '夜间' : ''}护理` : r.feeling || Number.isInteger(r.dry) || Number.isInteger(r.dull) ? '护理时的肤感' : '生活记录';
-      const notes = [];
-      if (r.am || r.pm) {
-        const usedProducts = [...new Set([r.am && r.amProductId, r.pm && r.pmProductId].filter(Boolean))].map((id) => productById(id)?.short).filter(Boolean);
-        notes.push(usedProducts.length ? `使用：${usedProducts.join('、')}` : '旧版护理记录：未标注产品');
-      }
-      if (r.feeling) notes.push({ comfortable: '状态平稳', dry: '有些干燥', irritated: '刺痛 / 明显泛红' }[r.feeling]);
-      if (Number.isInteger(r.dry)) notes.push(`干燥 ${r.dry}/4`);
-      if (Number.isInteger(r.dull)) notes.push(`暗沉 ${r.dull}/4`);
-      const p = document.createElement('p'); p.textContent = notes.length ? notes.join(' · ') : hasUse(r) ? '已记录使用，尚未留下肤感。' : '当天尚无护理打卡。';
+      const title = document.createElement('button');
+      title.className = 'timeline-open';
+      const uses = diary.uses(dateKey(d)).map(row => row.label + ' ' + row.names);
+      title.textContent = uses.join(' · ') || '查看当日日记';
+      title.onclick = () => diary.view(dateKey(d));
+      const p = document.createElement('p');
+      p.textContent = careSources.skinFeelings(dateKey(d),r).join(' · ');
+      p.hidden = !p.textContent;
       body.append(title, p); lifestyle.appendTimeline(body, dateKey(d)); health.appendTimeline(body, dateKey(d)); row.append(when, body); timeline.append(row);
     });
 
@@ -551,7 +474,7 @@
     }
   }
 
-  function render() { renderTodayProduct(); renderWhy(); renderRitual(); renderGrowth(); renderLab(); lifestyle.render(); health.render(lifestyle.getRange()); spots.refresh(); }
+  function render() { renderTodayProduct(); $('welcome-care-logged').hidden = !hasUse(record()); diary.refresh(); renderGrowth(); renderLab(); lifestyle.render(); health.render(lifestyle.getRange()); spots.refresh(); }
 
   function renderStep() { skin.render(formulaPreview||activeProduct(), selectedStep); }
 
@@ -717,31 +640,34 @@
     stopMirror(); previousFocus = document.activeElement;
     $('scan-modal').hidden = false; $('scan-close').focus();
     $('scan-feedback').textContent = '正在准备摄像头…';
-    if (!navigator.mediaDevices?.getUserMedia) { $('scan-feedback').textContent = '当前浏览器不支持摄像头；可点击下方示例。'; return; }
+    if (!navigator.mediaDevices?.getUserMedia) { $('scan-feedback').textContent = '当前浏览器不支持摄像头；可返回选择产品。'; return; }
     try {
-      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      if ($('scan-modal').hidden || activeTab!=='today') { stream.getTracks().forEach(t=>t.stop()); return; }
+      scanStream=stream;
       $('scan-video').srcObject = scanStream; await $('scan-video').play();
-      if (!('BarcodeDetector' in window)) { $('scan-feedback').textContent = '当前浏览器不支持二维码识别；可点击下方示例。'; return; }
+      if (!('BarcodeDetector' in window)) { $('scan-feedback').textContent = '当前浏览器不支持二维码识别；可返回选择产品。'; return; }
       const formats = await BarcodeDetector.getSupportedFormats();
-      if (!formats.includes('qr_code')) { $('scan-feedback').textContent = '当前浏览器不支持二维码识别；可点击下方示例。'; return; }
+      if (stream!==scanStream) return;
+      if (!formats.includes('qr_code')) { $('scan-feedback').textContent = '当前浏览器不支持二维码识别；可返回选择产品。'; return; }
       const detector = new BarcodeDetector({ formats: ['qr_code'] });
       $('scan-feedback').textContent = '请扫描谷雨官网产品二维码。';
       scanTimer = setInterval(async () => {
         if (!scanStream || $('scan-video').readyState < 2) return;
         try {
           const codes = await detector.detect($('scan-video'));
-          if (!codes.length) return;
+          if (!codes.length || stream!==scanStream) return;
           const value = codes[0].rawValue || '';
            let matched = null;
            try {
              const url = new URL(value);
              if (/^(?:www\.)?guyu\.com\.cn$/i.test(url.hostname)) matched = products.find((product) => new URL(product.source).pathname === url.pathname);
            } catch (_) { /* Ignore non-URL QR codes. */ }
-           if (matched) { closeScanner(); selectProduct(matched.id, false); showTab('mirror', 'lab-section'); }
+           if (matched) { closeScanner(); if (activeTab==='today') { diary.pick(matched.id); return; } selectProduct(matched.id, false); showTab('mirror', 'lab-section'); }
            else $('scan-feedback').textContent = '该二维码未匹配到已收录的官网产品；可到产品库搜索。';
         } catch (_) { /* Keep the scan view active. */ }
       }, 700);
-    } catch (_) { $('scan-feedback').textContent = '无法打开摄像头；可点击下方示例。'; }
+    } catch (_) { $('scan-feedback').textContent = '无法打开摄像头；可返回选择产品。'; }
   }
   function closeScanner() {
     if (scanTimer) clearInterval(scanTimer); scanTimer = null;
@@ -750,9 +676,7 @@
     previousFocus?.focus();
   }
 
-  $('date-label').textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
   document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => showTab(button.dataset.tab, button.dataset.scroll)));
-  $('hero-explore').addEventListener('click', () => showTab('products'));
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-focus-back]')) {
       if (history.state?.guyuBack) history.back(); else showTab('welcome');
@@ -761,8 +685,6 @@
     const button = event.target.closest('[data-journey]');
     if (button) showTab(button.dataset.journey);
   });
-  $('open-lab').addEventListener('click', () => showTab('mirror', 'lab-section'));
-  $('open-library').addEventListener('click', () => showTab('products'));
   $('catalog-search').addEventListener('input', renderCatalog);
   $('catalog-filters').addEventListener('click', (event) => {
     const button = event.target.closest('[data-family]'); if (!button) return;
@@ -776,60 +698,23 @@
     const button = event.target.closest('[data-select-product]');
     if (button) selectProduct(button.dataset.selectProduct);
   });
-  $('open-scanner').addEventListener('click', openScanner);
   $('scan-close').addEventListener('click', closeScanner);
-  $('scan-sample').addEventListener('click', () => { closeScanner(); showTab('products'); });
+  $('scan-sample').textContent='返回产品选择';
+  $('scan-sample').addEventListener('click', closeScanner);
   $('scan-modal').addEventListener('click', (event) => { if (event.target === $('scan-modal')) closeScanner(); });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('scan-modal').hidden) closeScanner(); });
-  document.querySelectorAll('[data-feeling]').forEach((button) => button.addEventListener('click', () => updateToday({ feeling: button.dataset.feeling })));
-  let careFeedbackTimer;
-  for (const part of ['am', 'pm']) $(`log-${part}`).addEventListener('click', () => {
-    const key = today();
-    const current = (savedState() || state).records[key] || {};
-    if (current.feeling === 'irritated' && !current[part]) { $('why-bottom').textContent = '已选择“刺痛 / 明显泛红”：建议暂停使用，先处理不适。'; $('today-focus').scrollIntoView({ behavior: 'smooth' }); return; }
-    const firstToday = !hasUse(current) && !current.careRecordedOnce;
-    const nowDone = !current[part];
-    updateRecord(key, day => ({
-      ...day,
-      [part]: nowDone,
-      [part+'MirrorOwner']: null,
-      mirrorCare: nowDone ? day.mirrorCare : day.mirrorCare?.filter(step=>step.period!==part),
-      [`${part}ProductId`]: nowDone ? activeProduct().id : null,
-      careRecordedOnce: Boolean(day.careRecordedOnce || nowDone || hasUse(day))
-    }), true);
-    render();
-    if (nowDone && firstToday) {
-      const feedback = $('care-log-feedback');
-      feedback.textContent = '今天已记录';
-      clearTimeout(careFeedbackTimer);
-      careFeedbackTimer = setTimeout(() => { feedback.textContent = ''; }, 3500);
-    }
-  });
   $('camera-toggle').addEventListener('click', toggleMirror);
   handToggle.addEventListener('click', () => {
     void arSession?.setHandEnabled(handToggle.getAttribute('aria-pressed') !== 'true');
   });
   document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => skin.choose(Number(button.dataset.step))));
-  document.querySelectorAll('.rating-options').forEach((container) => container.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-rating]'); if (!button) return;
-    const key = button.dataset.rating; const score = Number(button.dataset.score);
-    draftRatings[key] = score; renderGrowth(); $('reflection-feedback').textContent = '已选择，点击保存今日感受。';
-  }));
-  $('save-reflection').addEventListener('click', () => {
-    const dry = Number.isInteger(draftRatings.dry) ? draftRatings.dry : record().dry;
-    const dull = Number.isInteger(draftRatings.dull) ? draftRatings.dull : record().dull;
-    if (Number.isInteger(dry) && Number.isInteger(dull)) {
-      updateToday({ dry, dull }); draftRatings = {};
-      $('reflection-feedback').textContent = '已保存今日感受 ✓';
-    } else $('reflection-feedback').textContent = '请先选择两项感受的程度。';
-  });
   let renderedDate = today();
   function refreshCareDate() {
     const key = today();
     if (key === renderedDate) return;
     renderedDate = key;
     $('welcome-date').textContent = dateLabel(new Date());
-    $('care-log-feedback').textContent = '';
+    if(activeTab==='growth') diary.overview(true);
     render();
   }
   window.setInterval(refreshCareDate, 60000);
@@ -846,7 +731,7 @@
     render(); renderStep(); renderCatalog();
   });
   routeReady = true;
-  const requestedTab = location.hash.slice(1);
+  const requestedTab = location.hash === '#lifestyle' ? 'today' : location.hash.slice(1);
   const initialTab = requestedTab && $('page-' + requestedTab)?.classList.contains('page') ? requestedTab : 'welcome';
   const restoreBack = history.state?.guyuTab === initialTab ? history.state.guyuBack : null;
   history.replaceState({ guyuTab: initialTab, guyuBack: restoreBack }, '', location.pathname + location.search + (initialTab === 'welcome' ? '' : '#' + initialTab));

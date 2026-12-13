@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="guyu-build" content="20261213-type1">
+  <meta name="guyu-build" content="20261213-diary1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#eaf0ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,26 +19,28 @@
   <link rel="stylesheet" href="journey.css?v=20261213-type1">
   <link rel="stylesheet" href="visual-refresh.css?v=20261213-type1">
   <link rel="stylesheet" href="skin-experience.css?v=20261213-type1">
-  <link rel="stylesheet" href="lifestyle.css?v=20261213-type1">
+  <link rel="stylesheet" href="lifestyle.css?v=20261213-diary1">
   <link rel="stylesheet" href="liquid-glass.css?v=20261120-ar5">
   <link rel="stylesheet" href="health-data.css?v=20261213-type1">
   <script defer src="products.js?v=20261110-clean1"></script>
   <script defer src="skin-experience.js?v=20261129-finger1"></script>
-  <script defer src="lifestyle.js?v=20261206-care28"></script>
+  <script defer src="lifestyle.js?v=20261213-diary1"></script>
   <script defer src="vendor/fflate-0.8.3.js?v=20261110-clean1"></script>
-  <script defer src="health-data.js?v=20261206-care28"></script>
+  <script defer src="health-data.js?v=20261213-diary1"></script>
   <script defer src="assistant-config.js?v=20261110-clean1"></script>
-  <script defer src="assistant.js?v=20261110-clean1"></script>
+  <script defer src="assistant.js?v=20261213-diary1"></script>
   <script defer src="skin-spots.js?v=20261213-mirror1"></script>
   <script defer src="care-plant.js?v=20261206-licorice"></script>
   <script defer src="care-observation.js?v=20261213-mirror2"></script>
-  <script defer src="app.js?v=20261213-mirror2"></script>
+  <script defer src="diary.js?v=20261213-diary1"></script>
+  <script defer src="app.js?v=20261213-diary1"></script>
   <script defer src="liquid-glass.js?v=20261120-ar5"></script>
   <link rel="stylesheet" href="focus-ui.css?v=20261213-type1">
   <link rel="stylesheet" href="skin-spots.css?v=20261129-handpoint1">
-  <link rel="stylesheet" href="care-observation.css?v=20261213-type1">
+  <link rel="stylesheet" href="care-observation.css?v=20261213-diary1">
   <link rel="stylesheet" href="skin-mirror.css?v=20261213-type1">
   <link rel="stylesheet" href="journal-type.css?v=20261213-type1">
+  <link rel="stylesheet" href="diary.css?v=20261213-diary1">
 </head>
 <body class="is-welcome">
   <div class="app-shell">
@@ -73,22 +75,10 @@
         <div class="welcome-foot"><span>GUYU · SKIN JOURNAL</span><span>独立概念设计</span></div>
       </section>
 
-      <section class="page" id="page-today" aria-labelledby="today-title">
-        <div class="hero"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span><span id="date-label"></span> · 今日知肤</div><h1 id="today-title">每一次护理，<br><em>都值得被看见。</em></h1><p>看懂这款产品为什么用、如何发挥作用，再把真实的日常留在自己的肌肤图谱里。</p><button class="primary-btn" id="hero-explore">探索今日护理 <span>↗</span></button></div><div class="hero-art" aria-hidden="true"><div class="art-halo"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-center"><div class="art-leaf leaf-one"></div><div class="art-leaf leaf-two"></div><div class="art-drop"></div></div><div class="art-label art-label-one">理解成分</div><div class="art-label art-label-two">记录变化</div></div></div>
-
-        <div class="section-heading" id="today-focus"><div><div class="section-kicker">01 / TODAY</div><h2>今天的护理，从理解开始</h2></div><span class="subtle">一款产品 · 一段可追溯的解释</span></div>
-        <div class="today-grid">
-          <article class="card product-card"><div class="card-topline"><span class="tiny-pill" id="today-product-family">谷雨光感美白系列</span><span class="card-index">今日产品</span></div><div class="product-content"><div class="product-bottle" aria-hidden="true"><div class="bottle-lid"></div><div class="bottle-body"><span>谷雨</span><small id="today-bottle-name">光感美白<br>修护焕亮精华霜</small></div></div><div class="product-text"><h3 id="today-product-short">美白奶罐 Pro</h3><p id="today-product-name">光感美白修护焕亮精华霜</p><div class="product-tags" id="today-product-tags"><span>极光甘草</span><span>修护保湿</span><span>焕亮护理</span></div><button class="text-btn" id="open-lab">查看作用示意 <span>↗</span></button><button class="text-btn" id="open-library">从产品库更换 <span>↗</span></button><button class="text-btn scan-link" id="open-scanner">扫描官网产品二维码 <span>▣</span></button></div></div><div class="card-source">核心成分和功效据品牌公开资料整理 · <a id="today-product-source" href="https://guyu.com.cn/item/8.html" target="_blank" rel="noopener">查看来源 ↗</a></div></article>
-          <article class="card why-card"><div class="card-topline"><span class="tiny-pill green">今日知肤提示</span><span class="card-index">WHY TODAY</span></div><h3 id="why-title">今天，先照顾好肌肤的感受。</h3><p id="why-copy">规律护理是一个过程。先记录今天的肤感，再决定是否继续使用这款面霜。</p><div class="condition-label">你现在的肤感</div><div class="choice-row" role="group" aria-label="选择今天的肤感"><button data-feeling="comfortable">状态平稳</button><button data-feeling="dry">有些干燥</button><button data-feeling="irritated">刺痛 / 明显泛红</button></div><div class="why-bottom" id="why-bottom">你的选择会改变今日提示；这不是皮肤诊断。</div></article>
-        </div>
-
-        <div class="section-heading"><div><div class="section-kicker">02 / RITUAL</div><h2>把今天的护理，留在图谱里</h2></div><span class="subtle">记录行为，不虚构功效数值</span></div>
-        <div class="ritual-grid"><button class="ritual-card" id="log-am"><span class="ritual-symbol">☀</span><span class="ritual-main"><strong>晨间护理</strong><small>面霜之后，记得配合防晒</small></span><span class="ritual-status" id="status-am">标记完成 +</span></button><button class="ritual-card" id="log-pm"><span class="ritual-symbol">☾</span><span class="ritual-main"><strong>夜间护理</strong><small>洁面、精华后，轻柔涂抹</small></span><span class="ritual-status" id="status-pm">标记完成 +</span></button></div>
-        <span id="care-log-feedback" class="care-log-feedback" role="status"></span>
-        <div class="note-bar"><span>✦</span><p id="today-product-use">谷雨官网建议这款面霜早晚使用，白天配合防晒；首次使用可先局部测试。出现不适时停止使用。</p><a id="today-use-source" href="https://guyu.com.cn/item/8.html" target="_blank" rel="noopener">查看依据 ↗</a></div>
-
-        <div class="section-heading"><div><div class="section-kicker">03 / THREE WAYS TO SEE</div><h2>护肤过程中的三个“看见”</h2></div></div>
-        <div class="three-grid"><button class="feature-card" data-tab="mirror"><span class="feature-num">01</span><span class="feature-icon">◉</span><strong>当下，看懂作用</strong><small>在面部示意图中探索成分与皮肤结构。</small><span class="feature-arrow">↗</span></button><button class="feature-card" data-tab="today" data-scroll="today-focus"><span class="feature-num">02</span><span class="feature-icon">◌</span><strong>每天，看见护理</strong><small>每次使用留下时间与肤感，不让坚持变成空白。</small><span class="feature-arrow">↗</span></button><button class="feature-card" data-tab="growth"><span class="feature-num">03</span><span class="feature-icon">↗</span><strong>长期，看见变化</strong><small>把自评与使用记录并排，保留不确定性。</small><span class="feature-arrow">↗</span></button></div>
+      <section class="page diary" id="page-today" aria-labelledby="flow-title">
+        <header id="flow-head"></header>
+        <div id="flow-body"></div>
+        <footer><div role="status" id="flow-message"></div><button class="diary-primary" id="flow-next"></button></footer>
       </section>
 
       <section class="page" id="page-products" aria-labelledby="products-title">
@@ -143,7 +133,28 @@
         <div class="lab-section" id="lab-section"><div class="section-heading"><div><div class="section-kicker">INGREDIENT LAB / 成分实验室</div><h2>从原料到配方，把依据展开</h2></div><span class="subtle" id="lab-product-name">当前产品：美白奶罐 Pro</span></div><div class="lab-grid"><div class="lab-flow"><div class="flow-node"><span>01</span><strong>原料方向</strong><small id="lab-origin">光果甘草</small></div><div class="flow-line"></div><div class="flow-node"><span>02</span><strong>核心成分</strong><small id="lab-active">光甘草定</small></div><div class="flow-line"></div><div class="flow-node"><span>03</span><strong>配方思路</strong><small id="lab-formula">极光甘草复配</small></div><div class="flow-line"></div><div class="flow-node"><span>04</span><strong>护理目标</strong><small id="lab-goal">焕亮 + 修护</small></div></div><div class="evidence-card"><span class="evidence-label">证据卡片 · 品牌公开资料</span><h3 id="lab-evidence-title">产品为什么这样设计？</h3><p id="lab-evidence-copy">谷雨官方将这款面霜描述为以“极光甘草”复配成分为核心，搭配保湿、修护相关成分的美白修护产品。产品页披露了美白祛斑类特殊化妆品注册信息和部分功效测试来源。</p><div class="evidence-tags" id="lab-evidence-tags"><span>品牌产品说明</span><span>注册功效</span><span>具体效果因人而异</span></div><a id="lab-evidence-source" href="https://guyu.com.cn/item/8.html" target="_blank" rel="noopener">阅读官网资料 ↗</a></div></div><div class="evidence-boundary"><strong>如何读这张图</strong><span>原料、核心成分和功效宣称来自品牌公开资料；并非完整配方。皮肤分层与光点只是机制示意，不是对你个人皮肤内部或功效的检测。</span></div></div>
       </section>
 
-      <section class="page" id="page-growth" aria-labelledby="growth-title"><div class="page-heading"><div class="section-kicker">YOUR GROWTH MAP / 生长图谱</div><h1 id="growth-title">坚持有痕迹，<br><em>变化有依据。</em></h1><p>把“我用了什么”和“我感觉如何”放在同一条时间线上。这里展示的是你输入的记录，不推断某款产品造成了某种变化。</p></div><div class="growth-overview">
+      <section class="page diary" id="page-growth" aria-labelledby="growth-title">
+        <header class="diary-head">
+          <h1 id="growth-title">护理日记</h1>
+          <button data-journey="trends">趋势分析</button>
+        </header>
+        <div id="diary-dates"></div>
+        <div id="diary-day"></div>
+      </section>
+
+      <section class="page" id="page-trends" aria-labelledby="trend-title">
+        <header class="diary-head">
+          <button data-journey="growth">返回日记</button>
+          <h1 id="trend-title">趋势分析</h1>
+          <button data-life-action="health">健康导入</button>
+        </header>
+        <section id="life-review" aria-labelledby="life-review-title">
+          <div class="diary-head"><h2 id="life-review-title">近期变化</h2>
+            <div class="d-segment" role="group" aria-label="统计范围"><button data-life-range="7">7 天</button><button data-life-range="28">28 天</button></div>
+          </div>
+          <div id="diary-charts"></div>
+        </section>
+        <div class="growth-overview">
           <article class="growth-plant-card care-observation" aria-labelledby="care-observation-title">
             <div class="care-observation-heading">
               <h2 id="care-observation-title">护理成长</h2>
@@ -190,7 +201,17 @@
             <ol id="care-review-days"></ol>
           </div>
         </dialog>
-        <div class="section-heading"><div><div class="section-kicker">SELF REPORT / 自己的感受</div><h2>给今天留下一句真实的反馈</h2></div><span class="subtle">0 = 很不明显 · 4 = 很明显</span></div><div class="reflection-card"><div class="rating-row"><div><strong>干燥 / 紧绷</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dry-rating" role="group" aria-label="干燥紧绷程度"></div></div><div class="rating-row"><div><strong>暗沉感</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dull-rating" role="group" aria-label="暗沉程度"></div></div><div class="reflection-actions"><button class="primary-btn" id="save-reflection">保存今日感受 <span>↗</span></button><span id="reflection-feedback" aria-live="polite"></span></div></div><div class="section-heading"><div><div class="section-kicker">TIMELINE / 可回看的记录</div><h2>你的 28 天时间线</h2></div></div><div class="timeline-card"><div id="timeline-list"></div><div class="timeline-foot">记录仅存本机浏览器，知肤镜经同意后每日保存一张原图，可在历史对比中关闭及删除</div></div><div class="insight-card"><span class="insight-icon">✦</span><div><strong>关于“变化”的解释</strong><p id="insight-text">有了几天连续记录之后，这里会帮助你回顾使用与自评。记录之间的关联不能单独证明因果，还需考虑防晒、睡眠、环境等因素。</p></div><span class="insight-tag">规则演示 · 非 AI 诊断</span></div></section>
+        <h2 id="life-timeline-title">护理时间线</h2><div class="timeline-card"><div id="timeline-list"></div><div class="timeline-foot">记录仅保存在当前浏览器，知肤镜留影需单独授权</div></div>
+        <details class="compact-disclosure"><summary>分析依据与护理建议</summary><p id="insight-text"></p>
+          <section class="health-analysis"><h2>生活与肤感</h2><div id="health-import-summary"></div><div id="health-advice-list"></div></section>
+        </details>
+        <details class="life-data"><summary>管理生活记录</summary>
+          <p>记录仅保存在当前浏览器，换设备或清理前请先导出</p>
+          <button class="life-button" data-life-action="export" id="life-export">导出生活记录</button>
+          <button class="life-text life-danger" data-life-action="clear" id="life-clear">删除全部生活记录</button>
+        </details>
+        <p id="life-review-status" role="status"></p>
+      </section>
 
       <footer class="site-footer"><div>谷雨「知肤生长图谱」概念原型 · 非谷雨官方产品</div><div>示意动画 ≠ 皮肤内部检测 · 自评变化 ≠ 产品功效证明</div></footer>
     </main>

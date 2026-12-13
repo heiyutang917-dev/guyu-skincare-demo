@@ -2,10 +2,10 @@
 #welcome-care-logged{padding:2px 6px;border-radius:999px;background:#dae7d7;color:#355e46;font-size:9px;font-weight:600;white-space:nowrap}
 .care-log-feedback{display:block;margin-top:9px;padding:7px 12px;width:max-content;border-radius:999px;background:#e1eddf;color:#355f47;font-size:12px}
 .care-log-feedback:empty{display:none}
-#page-growth .growth-overview{grid-template-columns:1.03fr .97fr;align-items:stretch}
-#page-growth .care-observation{display:flex;flex-direction:column;text-align:left;position:relative;background:radial-gradient(ellipse at 55% 76%,#f5f0d8 0%,#e9f0df 55%,#edf3ea 100%);color:#264738}
+#page-trends .growth-overview{grid-template-columns:1.03fr .97fr;align-items:stretch}
+#page-trends .care-observation{display:flex;flex-direction:column;text-align:left;position:relative;background:radial-gradient(ellipse at 55% 76%,#f5f0d8 0%,#e9f0df 55%,#edf3ea 100%);color:#264738}
 .care-observation-heading h2{margin:0}
-#page-growth #care-observation-progress{margin:7px 0 0;max-width:none;font-size:13px;font-weight:550;color:#315642}
+#page-trends #care-observation-progress{margin:7px 0 0;max-width:none;font-size:13px;font-weight:550;color:#315642}
 .care-observation-art{width:min(100%,346px);height:clamp(213px,67vw,250px);margin:3px auto 8px;position:relative;isolation:isolate}
 .care-observation-art::before{content:"";position:absolute;inset:auto 2% 31px;height:48px;background:radial-gradient(ellipse,#6a79562a,transparent 70%);z-index:-1}
 .care-herb{position:absolute;left:0;bottom:1px;width:69%;max-width:222px;height:auto}
@@ -43,19 +43,19 @@
 .care-bottle-brand,.care-bottle-label{position:absolute;inset-inline:0;text-align:center;line-height:1;color:#28352d}
 .care-bottle-brand{top:19%}
 .care-bottle-label{bottom:19%;font-size:8px;letter-spacing:.09em;color:#473723}
-#page-growth .care-observation-foot{margin-top:auto}
-#page-growth .care-observation-foot p{margin:0;max-width:none;font-size:12px;color:#4a6354}
-#page-growth #care-observation-complete{font-family:inherit;font-size:15px;font-weight:630;color:#2c563d}
+#page-trends .care-observation-foot{margin-top:auto}
+#page-trends .care-observation-foot p{margin:0;max-width:none;font-size:12px;color:#4a6354}
+#page-trends #care-observation-complete{font-family:inherit;font-size:15px;font-weight:630;color:#2c563d}
 .care-review-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .care-review-actions>button{min-height:42px;padding:9px 12px;font-size:12px}
 .care-review-actions>button[hidden],#care-observation-complete[hidden],#care-observation-note[hidden]{display:none}
 .care-plant-caption{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-#page-growth .care-plant-caption strong{font-family:inherit;font-size:14px;font-weight:650;color:#315642}
+#page-trends .care-plant-caption strong{font-family:inherit;font-size:14px;font-weight:650;color:#315642}
 #care-plant-stage{padding:3px 8px;border-radius:999px;background:#dce6cb;color:#3e5d39;font-size:11px}
 .care-observation:has([data-stage="bud"],[data-stage="flower"],[data-stage="bloom"]) #care-plant-stage{background:#e7dfee;color:#624c77}
 .care-plant-source{margin-top:10px;padding-top:7px;border-top:1px solid #46654b21;font-size:12px;color:#395744}
 .care-plant-source summary{cursor:pointer;padding:5px 0;min-height:30px}
-#page-growth .care-plant-source p{padding:3px 0 5px;line-height:1.55}
+#page-trends .care-plant-source p{padding:3px 0 5px;line-height:1.55}
 .care-plant-source a{display:inline-block;margin:3px 12px 3px 0;color:#385944;font-size:11px;text-underline-offset:3px}
 .care-calendar #range-label{font-size:11px;color:#506b5b;white-space:nowrap}
 .care-calendar .day-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:18px 0}
@@ -85,5 +85,5 @@
 .care-review-facts{margin:6px 0 0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 8px;font-size:12px;line-height:1.55}
 .care-review-facts dt{color:#436a56;font-weight:600}
 .care-review-facts dd{margin:0;overflow-wrap:anywhere}
-@media(max-width:620px){#page-growth .growth-overview{grid-template-columns:1fr}}
+@media(max-width:620px){#page-trends .growth-overview{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.care-bottle-liquid{transition:none}}
