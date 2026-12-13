@@ -1,7 +1,7 @@
 import { ApproachGate, FingertipTracker, CheekPoseTracker, cameraFrame, cheekPoses, faceBounds } from './ar-engine.mjs?v=20261129-tzone1';
 import { SkinCutPainter } from './ar-skin-cut.mjs?v=20261129-finger1';
 import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261213-mirror1';
-import { createMirror } from './skin-mirror.mjs?v=20261213-mirror1';
+import { createMirror } from './skin-mirror.mjs?v=20261213-mirror2';
 import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261206-face-core';
 
 let visionLibrary;
@@ -303,11 +303,10 @@ export async function startARMirror({
     skinCut.draw(ctx, positions, cut, now, dpr, reduced?.matches, showGrid);
     ctx.restore();
     if (found) {
-      // Both strokes use the real jaw, temples and forehead in camera coordinates.
       ctx.save();
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#21473949'; ctx.lineWidth = 2.2; ctx.stroke(surface.outline);
-      ctx.strokeStyle = '#e4fff0ba'; ctx.lineWidth = 1; ctx.stroke(surface.outline);
+      ctx.globalAlpha = (observation?.analyzed ? .24 : .72) * (observation?.contour ?? 1);
+      ctx.strokeStyle = '#e4fff0'; ctx.lineWidth = .72; ctx.stroke(surface.outline);
       ctx.restore();
     }
     const tip = tracker.sample(now);

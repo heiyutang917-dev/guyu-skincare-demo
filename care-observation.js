@@ -56,7 +56,12 @@
     function labelProducts(day) {
       return ['am','pm'].flatMap(period => {
         if (!day[period]) return [];
-        return [{ label:period === 'am' ? '晨间' : '夜间', name:productName(day[period+'ProductId']) }];
+        const time=period==='am'?'晨间':'夜间';
+        const steps=(day.mirrorCare||[]).filter(step=>step.period===period);
+        return [...new Set([day[period+'ProductId'],...steps.map(step=>step.productId)])].map(id=>{
+          const regions=new Set(steps.filter(step=>step.productId===id).map(step=>step.location));
+          return {label:[time,...regions].join(' · '),name:productName(id)};
+        });
       });
     }
 

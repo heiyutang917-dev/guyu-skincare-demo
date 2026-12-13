@@ -1,4 +1,46 @@
 /* Only the mirror owns these controls */
+#page-mirror.observing .camera-card{position:relative}
+#camera-stage .care-pins{position:absolute;inset:0;pointer-events:none;z-index:5}
+#camera-stage .care-pins button{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;height:28px;min-height:0;
+  background:rgba(249,252,244,.91);border:1px solid #fffc;border-radius:16px;padding:0;
+  color:#224634;box-shadow:0 2px 9px #142c2321;font:500 11px/1.1 system-ui;white-space:nowrap}
+#camera-stage .care-pins .lit{color:white;background:#35664edb}
+#camera-stage.plain-camera .care-pins,#page-mirror:has(.plain-camera) .care-lens,
+#camera-stage .care-pins [hidden],#page-mirror .care-lens[hidden]{display:none!important}
+#page-mirror .care-lens{position:fixed;z-index:9;bottom:calc(60px + max(0px,env(safe-area-inset-bottom)));right:max(5vw,50% - 300px);width:min(342px,90vw);
+  max-height:min(36dvh,272px);display:flex;flex-direction:column;gap:5px;padding:10px 12px;
+  border-radius:23px;background:#f2f8eeef;border:1px solid #fff;backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);box-shadow:0 4px 22px #193b3026;color:#234735;font:13px/1.5 system-ui}
+#page-mirror .care-lens :is(.care-head,.care-choices,.care-product,.care-line),#page-mirror .care-lens.compact{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-direction:row}
+#page-mirror .care-lens.compact{padding:7px 9px;width:min(90vw,470px);font-size:12px;flex-wrap:wrap}
+@media(min-width:1090px){
+  #page-mirror .care-lens:not(.compact){right:16px;bottom:35%;width:min(342px,50vw - 244px);max-height:64dvh}
+}
+#page-mirror .care-lens .care-notes{overflow:auto;overscroll-behavior:contain}
+#page-mirror .care-lens .care-summary{flex:none}
+#page-mirror .care-lens .care-summary p{margin:0 0 5px;font-size:12px}
+#page-mirror .care-lens .care-summary small{margin:4px 0 0}
+@media(max-height:690px){
+  #page-mirror .care-lens:not(.compact){gap:2px;max-height:min(220px,65dvh);padding:7px 10px}
+  #page-mirror .care-lens .care-head button{min-height:28px}
+}
+#page-mirror .care-lens .care-head strong{font-size:15px;font-weight:500}
+#page-mirror .care-lens :is(button,select){border-radius:18px;border:1px solid #d3e3d7;background:#fff9;
+  color:#234735;min-height:34px;padding:4px 9px;white-space:nowrap;cursor:pointer;font:12px system-ui}
+#page-mirror .care-lens select:first-child{min-width:0;flex:1}
+#page-mirror .care-lens .care-line{font-size:12px;color:#456153;padding:3px 0}
+#page-mirror .care-lens p{margin:5px 0}
+#page-mirror .care-lens small{display:block;margin:6px 0;color:#566558}
+#page-mirror .care-lens .care-go{color:#fff;background:#345d49}
+#page-mirror .care-choices .care-go{flex:1}
+#page-mirror .care-lens.compact span{margin-right:auto}
+@media(max-width:360px){#page-mirror .care-lens.compact button{padding-inline:6px}}
+@media(prefers-reduced-motion:no-preference){
+  #camera-stage .care-pins button{transition:opacity .15s,background .18s}
+  #page-mirror .care-lens{animation:careIn .22s ease-out}
+  @keyframes careIn{from{opacity:0;translate:0 8px}}
+}
 #page-mirror #album-open,#mirror-tools button,.mirror-album button:not(.spot-close),.observe-body button:not(.primary-btn),#daily-replace {
   font:inherit;font-size:12px;color:#305543;background:#f7fbf3ad;border:1px solid #ffffffbf;
   padding:6px 11px;min-height:34px;border-radius:24px;white-space:nowrap;cursor:pointer
@@ -15,7 +57,7 @@
 #page-mirror.observing .camera-foot #camera-hand{flex:0 0 auto;max-width:110px}
 #page-mirror.observing #camera-stage{margin:0 5px;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #camera-stage.plain-camera .skin-camera-spot,#camera-stage.plain-camera .ar-fingertip,
-#camera-stage[data-view]:not([data-view=raw]) .skin-camera-spot{display:none}
+#camera-stage[data-view]:not([data-view=raw]):not([data-view=spots]) .skin-camera-spot{display:none}
 #mirror-tools{min-width:0;flex:none;padding:6px 9px 0;color:#365844}
 #mirror-tools [hidden],#mirror-tools[hidden],#daily-replace[hidden],.mirror-album [hidden]{display:none!important}
 .mirror-tabs,.mirror-toolbar,#daily-choice{display:flex;align-items:center;gap:5px}
@@ -48,6 +90,8 @@
 .observe-body .primary-btn{width:100%;justify-content:center;margin-top:10px}
 .observe-body .primary-btn:disabled{opacity:.45}
 @media(max-width:380px){
+  #mirror-tools .mirror-toolbar button{font-size:11px;padding-inline:5px}
+  #mirror-tools .mirror-toolbar label{font-size:0;gap:0}
   #mirror-tools button,#page-mirror #album-open{padding-inline:8px;font-size:11px}
   #page-mirror.observing #skin-map-title{font-size:12px}
   #page-mirror.observing{padding-left:6px;padding-right:6px}

@@ -1,5 +1,5 @@
 // Inverse rasterization. Triangles index the same vertices in the captured and live mesh.
-import { bounds, surfaceMask } from './skin-analysis.mjs?v=20261213-mirror1';
+import { bounds, surfaceMask } from './skin-analysis.mjs?v=20261213-mirror2';
 export function resolve({ids,weights},p) {
   return [0,1].map(axis=>ids.reduce((v,id,j)=>v+p[id][axis]*weights[j],0));
 }

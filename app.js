@@ -76,7 +76,14 @@
   const labDetails = document.createElement('details'); labDetails.className = 'ar-source-details'; labDetails.innerHTML = '<summary>查看更多品牌资料</summary>';
   arDrawer.firstElementChild.append(labDetails); labDetails.append($('lab-section'));
   $('page-mirror').insertAdjacentHTML('beforeend', '<div class="ar-task-actions"><button type="button" class="secondary-btn" id="ar-open-principle">看配方原理</button><button type="button" class="primary-btn" data-journey="today">记护理产品 <span>→</span></button></div>');
-  function closePrinciple(restore = true) { arDrawer.hidden = true; skin.pause(); if (restore) $('ar-open-principle').focus(); }
+  let formulaPreview=null;
+  function closePrinciple(restore = true) {
+    arDrawer.hidden=true;skin.pause();
+    if(formulaPreview){
+      formulaPreview=null;selectedStep=0;renderStep();renderLab();
+    }
+    if(restore)$('ar-open-principle').focus();
+  }
   function openPrinciple() { arDrawer.hidden = false; arDrawer.querySelector('.ar-sheet').focus(); }
   $('ar-open-principle').addEventListener('click', openPrinciple);
   $('ar-close-principle').addEventListener('click', () => closePrinciple());
@@ -214,6 +221,48 @@
   const journal = {
     screen:$('page-mirror'),today,days:()=>recentDays(7).reverse().map(dateKey),
     read:record,records:()=>state.records,
+    products,selected:()=>activeProduct().id,
+    openFormula(id,use){
+      const product=productById(id);
+      if(!product)return;
+      skin.stop();selectedStep=0;
+      formulaPreview={...product,use};renderStep();renderLab();
+      openPrinciple();
+    },
+    saveCare(entry){
+      const {date,period,productId,id}=entry;
+      if(date!==today()||!productById(productId)||record(date).feeling==='irritated')return false;
+      const saved=commitState(current=>{
+        const day=current.records[date]||{},field=period+'ProductId';
+        entry.first=!current.observationStart;
+        entry.hadCare=!!day.careRecordedOnce;
+        const link=day[period]?{}:{[period]:true,[field]:productId,[period+'MirrorOwner']:id};
+        return {...current,records:{...current.records,[date]:{...day,...link,careRecordedOnce:true,
+          mirrorCare:[...(day.mirrorCare||[]),entry]}}};
+      });
+      if(saved)render();
+      return saved;
+    },
+    undoCare({date,period,id,productId,first,hadCare}){
+      const saved=commitState(current=>{
+        const day=current.records[date]||{};
+        const owner=period+'MirrorOwner',field=period+'ProductId';
+        if(!day.mirrorCare?.some(item=>item.id===id))return current;
+        const mirrorCare=(day.mirrorCare||[]).filter(item=>item.id!==id);
+        const next={...day,mirrorCare};
+        if(day[owner]===id&&day[field]===productId){
+          const other=mirrorCare.find(item=>item.period===period);
+          next[period]=!!other;next[field]=other?.productId||null;
+          next[owner]=other?.id||null;
+        }
+        if(!next.am&&!next.pm&&!hadCare)next.careRecordedOnce=false;
+        const records={...current.records,[date]:next};
+        const restore=first&&current.observationStart===date&&!Object.values(records).some(hasUse);
+        return {...current,records,observationStart:restore?undefined:current.observationStart};
+      });
+      if(saved)render();
+      return saved;
+    },
     write(date,fn) {
       const saved=updateRecord(date,day=>({...day,skinObservations:fn(day.skinObservations||{})}));
       if(saved)spots.refresh();
@@ -223,6 +272,7 @@
       const day=record(date);
       const uses=['am','pm'].filter(period=>day[period]).map(period=>
         (period==='am'?'晨间 · ':'夜间 · ')+(careSources.productName(day[period+'ProductId'])||'已护理'));
+      for(const step of day.mirrorCare||[])uses.push(step.location+' · '+careSources.productName(step.productId));
       const notes=careSources.skinFeelings(date,day);
       const sleep=careSources.sleep(date);
       return [uses.join(' / ')||'未记录护理',notes.length?'自评 · '+notes.join(' / '):'未记录肤感',
@@ -231,7 +281,7 @@
   };
   $('album-open').addEventListener('click',async()=>{
     try {
-      const {openAlbum}=await import('./skin-album.mjs?v=20261213-mirror1');
+      const {openAlbum}=await import('./skin-album.mjs?v=20261213-mirror2');
       if(activeTab==='mirror'&&!journal.screen.querySelector('dialog[open]'))openAlbum({
         ...journal,onConsent:value=>journal.onConsent?.(value),onDelete:date=>journal.onDelete?.(date)
       });
@@ -321,7 +371,7 @@
   }
 
   function renderLab() {
-    const product = activeProduct(); if (!product) return;
+    const product = formulaPreview||activeProduct(); if (!product) return;
     for (const [id, label] of [['lab-origin', '所属系列'], ['lab-active', '公开核心成分'], ['lab-formula', '产品特点'], ['lab-goal', '官网功效']]) {
       $(id).previousElementSibling.textContent = label;
     }
@@ -503,7 +553,7 @@
 
   function render() { renderTodayProduct(); renderWhy(); renderRitual(); renderGrowth(); renderLab(); lifestyle.render(); health.render(lifestyle.getRange()); spots.refresh(); }
 
-  function renderStep() { skin.render(activeProduct(), selectedStep); }
+  function renderStep() { skin.render(formulaPreview||activeProduct(), selectedStep); }
 
   async function startTracking(run, retry = '', cameraReady) {
     arLoadController?.abort();
@@ -522,7 +572,7 @@
     try {
       const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
       arModule ??= await Promise.race([
-        import('./ar-mirror.mjs?v=20261213-mirror1' + suffix),
+        import('./ar-mirror.mjs?v=20261213-mirror2' + suffix),
         new Promise((_,reject) => {
           importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),18000);
           abortImport = () => reject(new DOMException('已停止','AbortError'));
@@ -742,6 +792,8 @@
     updateRecord(key, day => ({
       ...day,
       [part]: nowDone,
+      [part+'MirrorOwner']: null,
+      mirrorCare: nowDone ? day.mirrorCare : day.mirrorCare?.filter(step=>step.period!==part),
       [`${part}ProductId`]: nowDone ? activeProduct().id : null,
       careRecordedOnce: Boolean(day.careRecordedOnce || nowDone || hasUse(day))
     }), true);

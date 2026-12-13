@@ -1,5 +1,5 @@
 import { bindPoint } from './ar-face-contact.mjs?v=20261213-mirror1';
-import { resolve } from './skin-mesh.mjs?v=20261213-mirror1';
+import { resolve } from './skin-mesh.mjs?v=20261213-mirror2';
 
 export const preference='guyu-mirror-daily-v1';
 export function choice() {
