@@ -54,7 +54,7 @@ export function faceTriangles(edges) {
   return triangles;
 }
 
-function bindPoint(point, points, triangles) {
+export function bindPoint(point, points, triangles) {
   let nearest = null, depth = -Infinity;
   for (const ids of triangles) {
     const a = points[ids[0]], b = points[ids[1]], c = points[ids[2]];

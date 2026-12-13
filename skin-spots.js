@@ -77,12 +77,25 @@
       return li;
     }
 
+    function observations(days,part){
+      const areas = part==='tzone'?{forehead:'额头',nose:'鼻部',leftWing:'左鼻翼',rightWing:'右鼻翼'}:{[part]:regions[part]};
+      return days.flatMap(day=>{
+        const rows=readDay(day.key).skinObservations?.regions;
+        if(!rows)return [];
+        return Object.entries(areas).flatMap(([key,name])=>{
+          const values=rows[key];
+          const labels=Object.entries({dry:'干燥',tight:'紧绷',oil:'出油感'}).flatMap(([k,label])=>
+            [0,1,2].includes(values?.[k])?[label+' '+['无','轻微','明显'][values[k]]]:[]);
+          return labels.length?[day.label+' · '+name+' · '+labels.join(' / ')]:[];
+        });
+      });
+    }
     function refresh() {
       const days = getDays();
       const history = Object.fromEntries(Object.keys(regions).map(part => [part, rowsFor(days, part)]));
       for (const button of targets) {
         const part = button.dataset.spotSide;
-        const recent = history[part].length > 0;
+        const recent = history[part].length > 0 || observations(days,part).length > 0;
         button.classList.toggle('has-record', recent);
         button.setAttribute('aria-label', regions[part] + (recent ? '，有近期肤感记录' : '，记录肤感'));
       }
@@ -95,6 +108,11 @@
         p.textContent = '过去 7 天，有 ' + count + ' 天标记了' + name;
         return [p];
       });
+      for(const note of observations(days,side)){
+        const el=document.createElement('p');
+        el.textContent='镜头自评 · '+note;
+        summaries.push(el);
+      }
       if (!summaries.length) {
         const empty = document.createElement('p');
         empty.textContent = '这个部位最近 7 天还没有肤感记录';

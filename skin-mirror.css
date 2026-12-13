@@ -1,0 +1,66 @@
+/* Only the mirror owns these controls */
+#page-mirror #album-open,#mirror-tools button,.mirror-album button:not(.spot-close),.observe-body button:not(.primary-btn),#daily-replace {
+  font:inherit;font-size:12px;color:#305543;background:#f7fbf3ad;border:1px solid #ffffffbf;
+  padding:6px 11px;min-height:34px;border-radius:24px;white-space:nowrap;cursor:pointer
+}
+#page-mirror #album-open{justify-self:end;font-size:13px;min-height:38px}
+#page-mirror.observing .focus-header{height:48px;min-height:48px}
+#page-mirror.observing .camera-top{min-height:42px;padding:3px 12px}
+#page-mirror.observing .camera-toggle{min-height:34px;padding:5px 10px}
+#page-mirror.observing #skin-map-title{font-size:14px}
+#page-mirror.observing .ar-task-actions{padding-top:7px}
+#page-mirror.observing .camera-foot{min-height:43px;padding:3px 12px}
+#page-mirror.observing .camera-foot{display:flex;flex-flow:row nowrap;justify-content:space-between;gap:5px;height:46px;flex:none}
+#page-mirror.observing .camera-foot #camera-message{min-width:0;text-align:left}
+#page-mirror.observing .camera-foot #camera-hand{flex:0 0 auto;max-width:110px}
+#page-mirror.observing #camera-stage{margin:0 5px;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+#camera-stage.plain-camera .skin-camera-spot,#camera-stage.plain-camera .ar-fingertip,
+#camera-stage[data-view]:not([data-view=raw]) .skin-camera-spot{display:none}
+#mirror-tools{min-width:0;flex:none;padding:6px 9px 0;color:#365844}
+#mirror-tools [hidden],#mirror-tools[hidden],#daily-replace[hidden],.mirror-album [hidden]{display:none!important}
+.mirror-tabs,.mirror-toolbar,#daily-choice{display:flex;align-items:center;gap:5px}
+.mirror-tabs{overflow:auto;scrollbar-width:none;padding:1px 0 5px;scroll-snap-type:x proximity}
+.mirror-tabs::-webkit-scrollbar{display:none}
+#mirror-tools .mirror-tabs button{font-size:13px;min-height:37px;padding:6px 13px;scroll-snap-align:start;transition:background .18s ease,color .18s ease}
+#page-mirror .skin-map-header:has(#daily-replace:not([hidden])) h2{display:none}
+#mirror-tools button[aria-pressed=true],#mirror-tools button[data-allow=yes],.observe-body fieldset button[aria-pressed=true]{color:#fff;background:#385e4b;border-color:#385e4b}
+.mirror-toolbar label{display:flex;align-items:center;font-size:11px;flex:1;min-width:0;gap:4px;white-space:nowrap}
+.mirror-toolbar input{min-width:24px;width:100%;height:28px;accent-color:#55775e;flex:1}
+#daily-choice{font-size:11px;line-height:1.45;padding:5px 0}
+#daily-choice span{flex:1}
+#page-mirror .mirror-album{max-height:94dvh;overflow:auto}
+.mirror-album p,.observe-body p{font-size:13px;line-height:1.6;margin:7px 0;color:#426050}
+.mirror-album .difference{color:#83542b}
+.mirror-album .daily-switch{display:flex;align-items:center;gap:6px;margin:10px 0;font-size:15px}
+.daily-switch input{width:20px;height:20px;accent-color:#426552}
+.mirror-album .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pair select{min-width:0;max-width:100%;font:inherit;font-size:13px;border-radius:14px;background:#fff;color:#234e39;padding:10px 4px;border:1px solid #d5e1d5}
+.mirror-album .photo-frame{margin:auto;max-width:min(100%,36vh)}
+.photo-frame canvas{width:100%;display:block;touch-action:none;border-radius:18px;cursor:col-resize}
+.photo-frame input{display:block;width:100%;height:30px;accent-color:#416650}
+.mirror-album .zoom-help{text-align:center;font-size:12px}
+.mirror-album .notes p{white-space:pre-line;font-size:12px;overflow-wrap:anywhere}
+.mirror-album .notes>div:only-child{grid-column:1/-1}
+.mirror-album .notes>div{background:#e5eee4;border-radius:16px;padding:4px 10px 10px}
+#page-mirror .mirror-album .erase-all{color:#984c49}
+.observe-body fieldset{border:0;padding:0;margin:10px 0;font-size:14px}
+.observe-body fieldset button{margin:5px 5px 3px 0;min-height:40px}
+.observe-body .primary-btn{width:100%;justify-content:center;margin-top:10px}
+.observe-body .primary-btn:disabled{opacity:.45}
+@media(max-width:380px){
+  #mirror-tools button,#page-mirror #album-open{padding-inline:8px;font-size:11px}
+  #page-mirror.observing #skin-map-title{font-size:12px}
+  #page-mirror.observing{padding-left:6px;padding-right:6px}
+}
+@media(max-height:620px){
+  #page-mirror.observing .focus-header{min-height:41px;height:41px}
+  #page-mirror.observing .camera-top{min-height:36px;padding-block:1px}
+  #page-mirror.observing #camera-stage{min-height:130px}
+  #page-mirror.observing .camera-card{overflow-y:auto}
+  #page-mirror.observing .ar-task-actions button{min-height:36px;padding-block:6px}
+}
+@media(max-height:500px){
+  #page-mirror.observing #camera-stage{min-height:55vh}
+  #page-mirror.observing .camera-card{display:block}
+  #page-mirror.observing #camera-stage{height:55vh}
+}

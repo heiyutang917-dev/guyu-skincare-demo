@@ -69,6 +69,7 @@
 
   // Dedicated task screens keep camera and conversation separate from the journal
   $('page-mirror').insertAdjacentHTML('afterbegin', '<div class="focus-header"><button type="button" class="round-button" data-focus-back aria-label="返回">‹</button><h1 id="ar-screen-title">知肤镜</h1></div>');
+  $('page-mirror').querySelector('.focus-header').insertAdjacentHTML('beforeend','<button type="button" id="album-open">历史对比</button>');
   const arDrawer = document.createElement('div'); arDrawer.id = 'ar-drawer'; arDrawer.className = 'ar-drawer'; arDrawer.hidden = true;
   arDrawer.innerHTML = '<div class="ar-sheet" role="dialog" aria-modal="true" aria-label="配方原理" tabindex="-1"><div class="spot-principle-product"><p>当前产品 · <strong class="journey-product"></strong></p><button type="button" data-journey="products">换产品</button></div><button type="button" class="round-button ar-sheet-close" id="ar-close-principle" aria-label="关闭原理讲解">×</button></div>';
   $('page-mirror').append(arDrawer); arDrawer.firstElementChild.append(document.querySelector('.mirror-panel'));
@@ -173,7 +174,7 @@
     write: healthImport => commitState(current => ({ ...current, healthImport })),
     manual: () => state.lifestyle || {}, care: () => state.records, today, refresh: () => render()
   });
-  const careObservation = observation.create({
+  const careSources = {
     root: $('page-growth'),
     snapshot: () => ({ anchor: state.observationStart, records: state.records, today: today() }),
     productName: id => productById(id)?.short,
@@ -189,6 +190,13 @@
         const feeling = day.skinSpots?.[region];
         if (Object.hasOwn(feelings, feeling)) values.push(label + ' · ' + feelings[feeling]);
       }
+      const parts={...regions,forehead:'额头',nose:'鼻部',leftWing:'左鼻翼',rightWing:'右鼻翼',chin:'下巴'};
+      for(const [key,row] of Object.entries(day.skinObservations?.regions||{})){
+        for(const [field,label] of [['dry','干燥'],['tight','紧绷'],['oil','出油感']]){
+          if([0,1,2].includes(row[field]))values.push(parts[key]+' · '+label+' '+['无','轻微','明显'][row[field]]);
+        }
+      }
+      for(const item of day.skinObservations?.marks||[])values.push(parts[item.region]+' · '+item.type);
       return values;
     },
     sleep: key => {
@@ -201,6 +209,33 @@
         return [source + ' · ' + Math.floor(minutes / 60) + ' 小时' + (remainder ? ' ' + remainder + ' 分钟' : '')];
       });
     }
+  };
+  const careObservation = observation.create(careSources);
+  const journal = {
+    screen:$('page-mirror'),today,days:()=>recentDays(7).reverse().map(dateKey),
+    read:record,records:()=>state.records,
+    write(date,fn) {
+      const saved=updateRecord(date,day=>({...day,skinObservations:fn(day.skinObservations||{})}));
+      if(saved)spots.refresh();
+      return saved;
+    },
+    describe(date) {
+      const day=record(date);
+      const uses=['am','pm'].filter(period=>day[period]).map(period=>
+        (period==='am'?'晨间 · ':'夜间 · ')+(careSources.productName(day[period+'ProductId'])||'已护理'));
+      const notes=careSources.skinFeelings(date,day);
+      const sleep=careSources.sleep(date);
+      return [uses.join(' / ')||'未记录护理',notes.length?'自评 · '+notes.join(' / '):'未记录肤感',
+        sleep.length?'睡眠 · '+sleep.join(' / '):'未记录睡眠'];
+    }
+  };
+  $('album-open').addEventListener('click',async()=>{
+    try {
+      const {openAlbum}=await import('./skin-album.mjs?v=20261213-mirror1');
+      if(activeTab==='mirror'&&!journal.screen.querySelector('dialog[open]'))openAlbum({
+        ...journal,onConsent:value=>journal.onConsent?.(value),onDelete:date=>journal.onDelete?.(date)
+      });
+    }catch{$('camera-message').textContent='暂时无法打开留影，请重试';}
   });
   function fold(selector, title) {
     const node = document.querySelector(selector); if (!node) return;
@@ -487,7 +522,7 @@
     try {
       const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
       arModule ??= await Promise.race([
-        import('./ar-mirror.mjs?v=20261206-face-core' + suffix),
+        import('./ar-mirror.mjs?v=20261213-mirror1' + suffix),
         new Promise((_,reject) => {
           importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),18000);
           abortImport = () => reject(new DOMException('已停止','AbortError'));
@@ -497,7 +532,7 @@
       clearTimeout(importTimer); controller.signal.removeEventListener('abort',abortImport);
       if (run !== cameraRun || controller.signal.aborted) return;
       const session = await arModule.startARMirror({ video:$('camera-video'), stage, canvas:overlay, signal:controller.signal, cameraReady, retry,
-        markerSelection: {
+        journal, markerSelection: {
           isAvailable: () => run === cameraRun && arDrawer.hidden && spots.canPoint(),
           onAim: spots.pointRegion,
           onSelect: spots.openCameraRegion
@@ -613,6 +648,7 @@
     } finally { if (run === cameraRun) $('camera-toggle').disabled = false; }
   }
   function stopMirror(message = '点选部位，记录或回看肤感') {
+    $('page-mirror').querySelector('.mirror-album')?.close();
     cameraRun += 1;
     arLoadController?.abort(); arLoadController = null;
     arSession?.stop(); arSession = null;
@@ -745,6 +781,7 @@
     render();
   }
   window.setInterval(refreshCareDate, 60000);
+  window.addEventListener('pagehide',()=>stopMirror());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { stopMirror(); if (!$('scan-modal').hidden) closeScanner(); }
     else refreshCareDate();

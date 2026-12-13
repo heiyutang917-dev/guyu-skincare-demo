@@ -1,6 +1,7 @@
 import { ApproachGate, FingertipTracker, CheekPoseTracker, cameraFrame, cheekPoses, faceBounds } from './ar-engine.mjs?v=20261129-tzone1';
 import { SkinCutPainter } from './ar-skin-cut.mjs?v=20261129-finger1';
-import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261129-finger1';
+import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261213-mirror1';
+import { createMirror } from './skin-mirror.mjs?v=20261213-mirror1';
 import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261206-face-core';
 
 let visionLibrary;
@@ -10,7 +11,7 @@ const COMPLETE_FACE_MODEL = 'models/face_landmarker.task';
 
 /** Camera landmarks are processed locally; 2D proximity cannot verify physical contact. */
 export async function startARMirror({
-  video, stage, canvas, signal, cameraReady, retry = '', effects = true, markerSelection,
+  video, stage, canvas, signal, cameraReady, retry = '', effects = true, markerSelection, journal,
   onApproach = () => {}, onStatus = () => {}, onLoad = () => {}, onReady = () => {},
   onTracking = () => {}, onCheeks = () => {}, onHandState = () => {}, onFallback = () => {}
 }) {
@@ -86,6 +87,7 @@ export async function startARMirror({
   const cheeks = new CheekPoseTracker();
   const oval = FaceLandmarker.FACE_LANDMARKS_FACE_OVAL.map(edge => edge.start);
   const triangles = faceTriangles(FaceLandmarker.FACE_LANDMARKS_TESSELATION);
+  const observation = journal && createMirror(journal,triangles,oval);
   const skinCut = effects ? new SkinCutPainter() : null;
   const showGrid = new URLSearchParams(window.location.search).get('arGrid') === '1';
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -96,7 +98,7 @@ export async function startARMirror({
   let ripples = [], trail = [], lastRipple = null, lastTrailAt = -Infinity;
   let faceFailed = false, faceLoading = false, tracking = '', handLoad;
   let geometry = { width: 0, height: 0, videoWidth: 0, videoHeight: 0 };
-  let aimedRegion = null, needsRelease = false, releaseAt = null, lastPointFrame = -Infinity;
+  let aimedRegion = null, needsRelease = false, releaseAt = null, lastPointFrame = -Infinity, lastSelection = null;
 
   function showAim(region, progress = 0) {
     if (aimedRegion !== null || region !== null) markerSelection?.onAim(region, progress);
@@ -110,8 +112,8 @@ export async function startARMirror({
 
   function pointAtMarker(tip, poses, now) {
     if (!markerSelection) return;
-    if (!markerSelection.isAvailable()) {
-      if (!needsRelease) clearAim();
+    if (!markerSelection.isAvailable() || (observation && !observation.canPoint())) {
+      if (!needsRelease) { clearAim(); lastSelection = null; }
       needsRelease = true;
       releaseAt = null;
       return;
@@ -132,6 +134,11 @@ export async function startARMirror({
         if (gap <= distance) { region = key; distance = gap; }
       }
     }
+    // A different target gets its own full dwell even when slow frames missed the gap.
+    if (needsRelease && region && lastSelection && region !== lastSelection) {
+      needsRelease = false;
+      clearAim();
+    }
     if (needsRelease) {
       if (region) releaseAt = null;
       else {
@@ -141,6 +148,7 @@ export async function startARMirror({
       return;
     }
     if (markerGate.update(region, now)) {
+      lastSelection = region;
       needsRelease = true;
       releaseAt = null;
       clearAim();
@@ -248,7 +256,8 @@ export async function startARMirror({
     if (geometry.width !== width || geometry.height !== height || geometry.videoWidth !== videoWidth ||
         geometry.videoHeight !== videoHeight || geometry.dpr !== dpr) {
       geometry = { width, height, videoWidth, videoHeight, dpr };
-      const sampleScale = Math.min(1, 640 / Math.max(width, height));
+      // Preserve native camera detail on small screens without upscaling the crop.
+      const sampleScale = Math.min(videoWidth/width,videoHeight/height,640/Math.max(width,height));
       cameraSample.width = Math.max(1, Math.round(width * sampleScale));
       cameraSample.height = Math.max(1, Math.round(height * sampleScale));
       lastHand = surface = null;
@@ -282,11 +291,13 @@ export async function startARMirror({
       return;
     }
     if (!found) { setNear(false); gate.update(null, now); }
+    const show = observation?.draw(ctx,found,now) ?? true;
     const regions = found ? { ...surface.regions } : {};
     const attached = found && touchPose(contact, surface.points);
     if (attached) regions.touch = attached;
     const positions = cheeks.update(regions, now);
     const cut = onCheeks(positions);
+    if (!show) { glow.hidden=true; clearAim(); return; }
     ctx.save();
     if (found && cut?.side === 'touch') ctx.clip(surface.skin, 'evenodd');
     skinCut.draw(ctx, positions, cut, now, dpr, reduced?.matches, showGrid);
@@ -295,8 +306,8 @@ export async function startARMirror({
       // Both strokes use the real jaw, temples and forehead in camera coordinates.
       ctx.save();
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#2147399e'; ctx.lineWidth = 3.5; ctx.stroke(surface.outline);
-      ctx.strokeStyle = '#d9ffebe8'; ctx.lineWidth = 1.55; ctx.stroke(surface.outline);
+      ctx.strokeStyle = '#21473949'; ctx.lineWidth = 2.2; ctx.stroke(surface.outline);
+      ctx.strokeStyle = '#e4fff0ba'; ctx.lineWidth = 1; ctx.stroke(surface.outline);
       ctx.restore();
     }
     const tip = tracker.sample(now);
@@ -350,6 +361,11 @@ export async function startARMirror({
       }
     }
     const face = !!surface && now - lastFaceAt <= 180;
+    observation?.infer(face ? {
+      source:cameraSample, points:surface.points, outline:surface.outline,
+      width:geometry.width, height:geometry.height, triangles, oval,
+      hand:lastHand?.map(p=>[(1-p.x)*geometry.width,p.y*geometry.height])
+    } : null,now);
     const hand = !!lastHand?.[8];
     const tracked = `${hand}:${face}`;
     if (tracking !== tracked) { tracking = tracked; onTracking({ hand, face }); }
@@ -383,6 +399,7 @@ export async function startARMirror({
   function stop() {
     if (stopped) return;
     stopped = true;
+    observation?.stop();
     loading.abort();
     disableHand();
     cancelAnimationFrame(frameId);

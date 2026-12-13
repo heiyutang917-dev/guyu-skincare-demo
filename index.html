@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="guyu-build" content="20261206-journal-type-fast-ar">
+  <meta name="guyu-build" content="20261213-mirror1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#eaf0ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,15 +28,16 @@
   <script defer src="health-data.js?v=20261206-care28"></script>
   <script defer src="assistant-config.js?v=20261110-clean1"></script>
   <script defer src="assistant.js?v=20261110-clean1"></script>
-  <script defer src="skin-spots.js?v=20261129-handpoint1"></script>
+  <script defer src="skin-spots.js?v=20261213-mirror1"></script>
   <script defer src="care-plant.js?v=20261206-licorice"></script>
   <script defer src="care-observation.js?v=20261206-guyu-bottle"></script>
-  <script defer src="app.js?v=20261206-journal-type-fast-ar"></script>
+  <script defer src="app.js?v=20261213-mirror1"></script>
   <script defer src="liquid-glass.js?v=20261120-ar5"></script>
   <link rel="stylesheet" href="focus-ui.css?v=20261110-clean1">
   <link rel="stylesheet" href="skin-spots.css?v=20261129-handpoint1">
   <link rel="stylesheet" href="care-observation.css?v=20261206-guyu-bottle">
   <link rel="stylesheet" href="journal-type.css?v=20261206-journal-type-fast-ar">
+  <link rel="stylesheet" href="skin-mirror.css?v=20261213-mirror1">
 </head>
 <body class="is-welcome">
   <div class="app-shell">
@@ -102,6 +103,7 @@
         <div class="mirror-layout"><div class="camera-card">
           <div class="camera-top skin-map-header">
             <h2 id="skin-map-title">今天哪里感觉不一样？</h2>
+            <button id="daily-replace" type="button" hidden>替换今日留影</button>
             <button id="camera-toggle" class="camera-toggle" type="button" aria-controls="camera-stage skin-spot-map">打开镜头</button>
           </div>
           <div id="skin-spot-map" class="skin-spot-map" role="group" aria-label="选择肤感部位">
@@ -123,6 +125,16 @@
             <button type="button" class="skin-spot skin-camera-spot" data-spot-side="left" aria-haspopup="dialog" hidden><i aria-hidden="true"></i><span>左脸颊</span></button>
             <button type="button" class="skin-spot skin-camera-spot" data-spot-side="right" aria-haspopup="dialog" hidden><i aria-hidden="true"></i><span>右脸颊</span></button>
             <button type="button" class="skin-spot skin-camera-spot" data-spot-side="tzone" aria-haspopup="dialog" hidden><i aria-hidden="true"></i><span>T 区</span></button>
+          </div>
+          <div id="mirror-tools" hidden>
+            <div class="mirror-tabs" role="group" aria-label="肤况图层"></div>
+            <div class="mirror-toolbar">
+              <label>不透明度<input id="layer-opacity" type="range" min="0" max="100" value="80" aria-label="图层不透明度"></label>
+              <button id="layer-hide" type="button">隐藏标记</button>
+              <button id="layer-retry" type="button">重新分析</button>
+            </div>
+            <div id="daily-choice" hidden><span>开启每日留影？每天首张合格原图仅存本机，可在历史对比中关闭或删除</span>
+              <button data-allow="no" type="button">暂不</button><button type="button" data-allow="yes">同意</button></div>
           </div>
           <div class="camera-foot"><span id="camera-message" role="status">点选部位，记录或回看肤感</span><button id="camera-hand" class="camera-hand-toggle" type="button" aria-pressed="false" hidden>开启手势</button></div>
         </div>
@@ -177,7 +189,7 @@
             <ol id="care-review-days"></ol>
           </div>
         </dialog>
-        <div class="section-heading"><div><div class="section-kicker">SELF REPORT / 自己的感受</div><h2>给今天留下一句真实的反馈</h2></div><span class="subtle">0 = 很不明显 · 4 = 很明显</span></div><div class="reflection-card"><div class="rating-row"><div><strong>干燥 / 紧绷</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dry-rating" role="group" aria-label="干燥紧绷程度"></div></div><div class="rating-row"><div><strong>暗沉感</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dull-rating" role="group" aria-label="暗沉程度"></div></div><div class="reflection-actions"><button class="primary-btn" id="save-reflection">保存今日感受 <span>↗</span></button><span id="reflection-feedback" aria-live="polite"></span></div></div><div class="section-heading"><div><div class="section-kicker">TIMELINE / 可回看的记录</div><h2>你的 28 天时间线</h2></div></div><div class="timeline-card"><div id="timeline-list"></div><div class="timeline-foot">目前展示最近的本机记录。相机画面和照片不会被保存。</div></div><div class="insight-card"><span class="insight-icon">✦</span><div><strong>关于“变化”的解释</strong><p id="insight-text">有了几天连续记录之后，这里会帮助你回顾使用与自评。记录之间的关联不能单独证明因果，还需考虑防晒、睡眠、环境等因素。</p></div><span class="insight-tag">规则演示 · 非 AI 诊断</span></div></section>
+        <div class="section-heading"><div><div class="section-kicker">SELF REPORT / 自己的感受</div><h2>给今天留下一句真实的反馈</h2></div><span class="subtle">0 = 很不明显 · 4 = 很明显</span></div><div class="reflection-card"><div class="rating-row"><div><strong>干燥 / 紧绷</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dry-rating" role="group" aria-label="干燥紧绷程度"></div></div><div class="rating-row"><div><strong>暗沉感</strong><small>你现在的主观感受</small></div><div class="rating-options" id="dull-rating" role="group" aria-label="暗沉程度"></div></div><div class="reflection-actions"><button class="primary-btn" id="save-reflection">保存今日感受 <span>↗</span></button><span id="reflection-feedback" aria-live="polite"></span></div></div><div class="section-heading"><div><div class="section-kicker">TIMELINE / 可回看的记录</div><h2>你的 28 天时间线</h2></div></div><div class="timeline-card"><div id="timeline-list"></div><div class="timeline-foot">记录仅存本机浏览器，知肤镜经同意后每日保存一张原图，可在历史对比中关闭及删除</div></div><div class="insight-card"><span class="insight-icon">✦</span><div><strong>关于“变化”的解释</strong><p id="insight-text">有了几天连续记录之后，这里会帮助你回顾使用与自评。记录之间的关联不能单独证明因果，还需考虑防晒、睡眠、环境等因素。</p></div><span class="insight-tag">规则演示 · 非 AI 诊断</span></div></section>
 
       <footer class="site-footer"><div>谷雨「知肤生长图谱」概念原型 · 非谷雨官方产品</div><div>示意动画 ≠ 皮肤内部检测 · 自评变化 ≠ 产品功效证明</div></footer>
     </main>
