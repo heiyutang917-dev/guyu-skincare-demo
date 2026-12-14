@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="guyu-build" content="20261213-diary1">
+  <meta name="guyu-build" content="20261214-report1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#eaf0ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,12 +28,12 @@
   <script defer src="vendor/fflate-0.8.3.js?v=20261110-clean1"></script>
   <script defer src="health-data.js?v=20261213-diary1"></script>
   <script defer src="assistant-config.js?v=20261110-clean1"></script>
-  <script defer src="assistant.js?v=20261213-diary1"></script>
+  <script defer src="assistant.js?v=20261214-report1"></script>
   <script defer src="skin-spots.js?v=20261213-mirror1"></script>
   <script defer src="care-plant.js?v=20261206-licorice"></script>
   <script defer src="care-observation.js?v=20261213-mirror2"></script>
-  <script defer src="diary.js?v=20261213-diary1"></script>
-  <script defer src="app.js?v=20261213-diary1"></script>
+  <script defer src="diary.js?v=20261214-report1"></script>
+  <script defer src="app.js?v=20261214-report1"></script>
   <script defer src="liquid-glass.js?v=20261120-ar5"></script>
   <link rel="stylesheet" href="focus-ui.css?v=20261213-type1">
   <link rel="stylesheet" href="skin-spots.css?v=20261129-handpoint1">
@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="skin-mirror.css?v=20261213-type1">
   <link rel="stylesheet" href="journal-type.css?v=20261213-type1">
   <link rel="stylesheet" href="diary.css?v=20261213-diary1">
+  <link rel="stylesheet" href="skin-report.css?v=20261214-report1">
 </head>
 <body class="is-welcome">
   <div class="app-shell">
@@ -124,13 +125,21 @@
               <button id="layer-hide" type="button">隐藏标记</button>
               <button id="layer-retry" type="button">重新分析</button>
             </div>
-            <div id="daily-choice" hidden><span>开启每日留影？每天首张合格原图仅存本机，可在历史对比中关闭或删除</span>
+            <div id="daily-choice" hidden><span>开启每日留影？每天首张原图、面部网格和图层仅存本机，可在历史对比中关闭或删除</span>
               <button data-allow="no" type="button">暂不</button><button type="button" data-allow="yes">同意</button></div>
           </div>
           <div class="camera-foot"><span id="camera-message" role="status">点选部位，记录或回看肤感</span><button id="camera-hand" class="camera-hand-toggle" type="button" aria-pressed="false" hidden>开启手势</button></div>
         </div>
           <div class="mirror-panel"><div class="panel-eyebrow">你正在探索 / <span id="zone-label">脸颊区域</span></div><h2>一小块肌肤，<br>有自己的护理故事。</h2><div class="layer-model" aria-label="皮肤结构示意"><div class="layer layer-surface"><span>护理产品接触皮肤表面</span><div class="glow-dots">✦　✧　✦</div></div><div class="layer layer-barrier"><span>角质层与皮肤屏障</span><div class="layer-cells">◖◗ ◖◗ ◖◗ ◖◗ ◖◗</div></div><div class="layer layer-deep"><span>更深层结构 · 不由手机观测</span></div></div><div class="step-tabs" role="tablist" aria-label="作用过程"><button class="active" data-step="0" role="tab">涂抹当下</button><button data-step="1" role="tab">成分解释</button><button data-step="2" role="tab">长期观察</button></div><div class="step-copy"><strong id="step-title">这一步，在做什么？</strong><p id="step-text">面霜在洁面和精华之后使用。涂抹后的柔润感可以立即感受到，但这不能证明深层皮肤状态已经改变。</p></div><button class="secondary-btn" id="mirror-to-growth">查看我的生长图谱 <span>↗</span></button></div></div>
         <div class="lab-section" id="lab-section"><div class="section-heading"><div><div class="section-kicker">INGREDIENT LAB / 成分实验室</div><h2>从原料到配方，把依据展开</h2></div><span class="subtle" id="lab-product-name">当前产品：美白奶罐 Pro</span></div><div class="lab-grid"><div class="lab-flow"><div class="flow-node"><span>01</span><strong>原料方向</strong><small id="lab-origin">光果甘草</small></div><div class="flow-line"></div><div class="flow-node"><span>02</span><strong>核心成分</strong><small id="lab-active">光甘草定</small></div><div class="flow-line"></div><div class="flow-node"><span>03</span><strong>配方思路</strong><small id="lab-formula">极光甘草复配</small></div><div class="flow-line"></div><div class="flow-node"><span>04</span><strong>护理目标</strong><small id="lab-goal">焕亮 + 修护</small></div></div><div class="evidence-card"><span class="evidence-label">证据卡片 · 品牌公开资料</span><h3 id="lab-evidence-title">产品为什么这样设计？</h3><p id="lab-evidence-copy">谷雨官方将这款面霜描述为以“极光甘草”复配成分为核心，搭配保湿、修护相关成分的美白修护产品。产品页披露了美白祛斑类特殊化妆品注册信息和部分功效测试来源。</p><div class="evidence-tags" id="lab-evidence-tags"><span>品牌产品说明</span><span>注册功效</span><span>具体效果因人而异</span></div><a id="lab-evidence-source" href="https://guyu.com.cn/item/8.html" target="_blank" rel="noopener">阅读官网资料 ↗</a></div></div><div class="evidence-boundary"><strong>如何读这张图</strong><span>原料、核心成分和功效宣称来自品牌公开资料；并非完整配方。皮肤分层与光点只是机制示意，不是对你个人皮肤内部或功效的检测。</span></div></div>
+      </section>
+
+      <section class="page" id="page-report" aria-labelledby="report-title">
+        <header class="rp-header">
+          <button type="button" id="report-back" aria-label="返回"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 5-7 7 7 7"/></svg></button>
+          <h1 id="report-title">今日知肤报告</h1>
+        </header>
+        <div id="report-content"></div>
       </section>
 
       <section class="page diary" id="page-growth" aria-labelledby="growth-title">

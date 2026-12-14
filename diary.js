@@ -101,7 +101,7 @@
     return {read,move,reset,limit:()=>limit};
   }
 
-  function create({today,dateKey,record,manual,imported,goal,products,activeProduct,commitState,navigate,refresh,range,scan}) {
+  function create({today,dateKey,record,manual,imported,goal,products,activeProduct,commitState,navigate,refresh,range,scan,reportAt}) {
     const body=$('flow-body'), head=$('flow-head'), next=$('flow-next'), msg=$('flow-message');
     const product = id => products.find(p=>p.id===id);
     const shift = (key,delta)=>{const d=day(key);d.setDate(d.getDate()+delta);return dateKey(d);};
@@ -119,26 +119,49 @@
       });
     }
     const tagsAt = k=>tags(record(k),manual(k));
-    const hasData = k=>!!(uses(k).length || tagsAt(k).length || Object.keys(manual(k)).length || Object.keys(imported(k)).length ||
+    const reportDates=new Set();
+    const hasData = (k,includeReport=true)=>!!((includeReport && reportDates.has(k)) || uses(k).length || tagsAt(k).length || Object.keys(manual(k)).length || Object.keys(imported(k)).length ||
       record(k).skinObservations?.marks?.length || Object.keys(record(k).skinObservations?.regions||{}).length);
     function resetPhoto() {
       photoVersion++;
       if(photoURL) URL.revokeObjectURL(photoURL);
       photoURL=null;
     }
-    async function photo(host,k) {
+    async function photo(host,k,edit) {
       resetPhoto();
-      const version=photoVersion;
+      const version=photoVersion, slot=host.querySelector('.d-photo-slot');
+      if(!slot)return;
+      const offer=()=>{
+        if(edit && k===today()) slot.innerHTML='<button class="rp-entry" data-journey="mirror">打开知肤镜</button>';
+      };
       try {
-        if(localStorage.getItem('guyu-mirror-daily-v1')!=='on') return;
-        const album=await import('./skin-album.mjs?v=20261213-mirror2');
-        const row=await album.readPhotos(k);
-        if(!row?.blob || album.choice()!=='on' || version!==photoVersion || !host.isConnected) return;
-        const img=new Image(); img.alt='当天知肤镜留影'; img.className='d-photo';
-        img.src=photoURL=URL.createObjectURL(row.blob);
-        host.querySelector('.d-photo-slot').append(img);
-        host.querySelector('.d-empty')?.remove();
-      } catch { /* Optional album storage can be unavailable in private browsing. */ }
+        const {report,row,preview}=await reportAt(k);
+        if(version!==photoVersion || !slot.isConnected)return;
+        if(!report) {
+          reportDates.delete(k);
+          offer();
+        } else {
+          reportDates.add(k);
+          host.querySelector('.d-empty')?.remove();
+          const start=host.querySelector('[data-start]');
+          if(start)start.textContent='补充记录';
+          $('diary-dates').querySelectorAll('[data-day="'+k+'"] i').forEach(i=>i.classList.add('marked'));
+          if(edit){
+            const btn=document.createElement('button');
+            btn.className='rp-preview';
+            btn.dataset.journey='report';
+            btn.innerHTML='<span><strong>'+(k===today()?'今日':'当日')+'知肤报告</strong>　'+escape(report.time||'')+
+              '<small>'+escape(preview)+'</small><span>查看报告</span></span>';
+            slot.append(btn);
+          }
+        }
+        if(row?.blob && (edit?report:localStorage.getItem('guyu-mirror-daily-v1')==='on')) {
+          const img=new Image();img.alt='当天知肤镜留影';img.className='d-photo';
+          img.src=photoURL=URL.createObjectURL(row.blob);
+          (slot.querySelector('.rp-preview')||slot).append(img);
+          host.querySelector('.d-empty')?.remove();
+        }
+      } catch { if(version===photoVersion)offer(); }
     }
     function describe(host,edit) {
       const r=record(key), life=data(key), rows=uses(key), list=tagsAt(key);
@@ -165,15 +188,16 @@
         (extras.length?'<div class="d-times">'+extras.join('')+'</div>':'')+
         (life.hrvSDNNMs!=null?'<div class="d-row"><span>心率变异性</span>'+life.hrvSDNNMs+' 毫秒</div>':'')+
         (life.note?card(3,'<span>备注</span><span data-user-copy>'+escape(life.note)+'</span>'):'');
-      const any=hasData(key);
+      const any=hasData(key,false);
       host.innerHTML='<div class="d-photo-slot"></div>'+
         (any?'<div class="d-sheet">'+content+'</div><p class="d-advice">'+escape(advice.action)+'</p>':
         '<div class="d-empty"><svg width="88" height="88" viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M43 78Q40 44 65 21M44 60Q16 57 14 31Q40 30 44 60M47 49Q35 17 76 10Q75 44 47 49" /></svg><h2>这一天还没记下什么</h2></div>')+
         (edit?'<button class="diary-primary" data-start>'+(any?'补充记录':'开始记录')+'</button>':'');
-      photo(host,key);
+      photo(host,key,edit);
     }
-    function overview(reset=false) {
-      if(reset) key=today();
+    function overview(reset=false,restore=null) {
+      if(restore && window.GUYU_LIFESTYLE.validDate(restore,today()))key=restore;
+      else if(reset)key=today();
       const dates=$('diary-dates');
       const start=shift(key,-((day(key).getDay()+6)%7));
       const canNext=shift(start,7)<=today(), canPrev=start>'1900-01-01';
@@ -259,7 +283,7 @@
       origin=['mirror','growth','trends'].includes(previous)?previous:'growth';
       if(!pending) {
         key=today();step=0;single=false;
-        const latest=previous==='mirror' && record(key).mirrorCare?.at(-1);
+        const latest=['mirror','report'].includes(previous) && record(key).mirrorCare?.at(-1);
         loadDraft(latest && periods[latest.period] ? latest.period : undefined);
       }
       pending=false;sub='';draw();
@@ -531,7 +555,7 @@
       if($('page-growth').classList.contains('active'))overview();
       if(!$('page-today').classList.contains('active')) drafts.clear();
     }
-    return {open,enter,leave,resetPhoto,overview,view,pick,uses,hasData,refresh:redraw};
+    return {date:()=>key,open,enter,leave,resetPhoto,overview,view,pick,uses,hasData,refresh:redraw};
   }
   window.GUYU_DIARY={create,tags};
 })();

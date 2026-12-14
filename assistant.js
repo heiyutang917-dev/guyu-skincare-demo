@@ -112,7 +112,21 @@
       $('ai-product-source').href = p.source;
       updateContext(); controls(); viewport();
     }
-    return { render, leave() { stopCheck(); cancel(); controls(); $('ai-status').textContent = connection ? '可以继续提问' : '可先展开产品资料，不需要连接'; } };
+    // Only rank reviewed actions. Never forward photos, raw records or chat history.
+    async function rankReport(productId,message,signal) {
+      const session=connection;
+      if(!session)throw new Error('offline');
+      const response=await fetch(session.base+'/api/ask',{
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.code},
+        body:JSON.stringify({productId,message,feelings:[],history:[],expectedProvider:session.provider}),
+        credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal
+      });
+      if(!response.ok || connection!==session)throw new Error('offline');
+      const result=await response.json();
+      if(result.provider && result.provider!==session.provider)throw new Error('provider');
+      return result.answer;
+    }
+    return { rankReport, provider:()=>connection?.provider, render, leave() { stopCheck(); cancel(); controls(); $('ai-status').textContent = connection ? '可以继续提问' : '可先展开产品资料，不需要连接'; } };
   }
   window.GUYU_ASSISTANT = { create, endpoint };
 })();

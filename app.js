@@ -66,7 +66,7 @@
   $('page-mirror').append(arDrawer); arDrawer.firstElementChild.append(document.querySelector('.mirror-panel'));
   const labDetails = document.createElement('details'); labDetails.className = 'ar-source-details'; labDetails.innerHTML = '<summary>查看更多品牌资料</summary>';
   arDrawer.firstElementChild.append(labDetails); labDetails.append($('lab-section'));
-  $('page-mirror').insertAdjacentHTML('beforeend', '<div class="ar-task-actions"><button type="button" class="secondary-btn" id="ar-open-principle">看配方原理</button><button type="button" class="primary-btn" data-journey="today">记护理产品 <span>→</span></button></div>');
+  $('page-mirror').insertAdjacentHTML('beforeend', '<div class="ar-task-actions"><button type="button" class="secondary-btn" id="ar-open-principle">看配方原理</button><button type="button" id="mirror-primary" class="primary-btn" data-journey="today">记护理产品 <span>→</span></button></div>');
   let formulaPreview=null;
   function closePrinciple(restore = true) {
     arDrawer.hidden=true;skin.pause();
@@ -205,7 +205,27 @@
     }
   };
   const careObservation = observation.create(careSources);
+  let latest=null, reportPage, reportRun=0;
+  const reports=()=>import('./skin-report.mjs?v=20261214-report1');
+  const action=$('mirror-primary');
+  const shortcut=document.createElement('button');
+  shortcut.type='button';shortcut.hidden=true;shortcut.id='mirror-log';
+  shortcut.dataset.journey='today';shortcut.textContent='记护理';
+  $('album-open').before(shortcut);
+  function mirrorPhase(phase) {
+    const busy=phase==='scanning', done=phase==='done';
+    action.disabled=busy;
+    action.textContent=busy?'分析中…':done?'查看知肤报告':'记护理产品';
+    action.dataset.journey=done?'report':'today';
+    shortcut.hidden=!done;
+  }
+  function clearCapture(date) {
+    if(!date||latest?.date===date)latest=null;
+  }
   const journal = {
+    phase:mirrorPhase,
+    snapshot:row=>{latest=row;},
+    isLatest:row=>latest===row,
     screen:$('page-mirror'),today,days:()=>recentDays(7).reverse().map(dateKey),
     read:record,records:()=>state.records,
     products,selected:()=>activeProduct().id,
@@ -268,9 +288,10 @@
   };
   $('album-open').addEventListener('click',async()=>{
     try {
-      const {openAlbum}=await import('./skin-album.mjs?v=20261213-mirror2');
+      const {openAlbum}=await import('./skin-album.mjs?v=20261214-report1');
       if(activeTab==='mirror'&&!journal.screen.querySelector('dialog[open]'))openAlbum({
-        ...journal,onConsent:value=>journal.onConsent?.(value),onDelete:date=>journal.onDelete?.(date)
+        ...journal,onConsent:value=>{if(!value)clearCapture();journal.onConsent?.(value);},
+        onDelete:date=>{clearCapture(date);journal.onDelete?.(date);}
       });
     }catch{$('camera-message').textContent='暂时无法打开留影，请重试';}
   });
@@ -279,7 +300,8 @@
     manual: key => lifestyle.getEntry(key) || {},
     imported: key => window.GUYU_HEALTH.normalizeRecord(state.healthImport?.records?.[key]) || {},
     goal: () => state.healthImport?.goalMinutes, range: lifestyle.getRange,
-    navigate: showTab, refresh: render, scan: openScanner
+    navigate: showTab, refresh: render, scan: openScanner,
+    reportAt:date=>reports().then(m=>m.lookup(date,latest))
   });
   const assistant = window.GUYU_ASSISTANT.create({
     product: () => activeProduct(),
@@ -295,6 +317,23 @@
       });
     }, navigate: tab => showTab(tab)
   });
+  $('report-back').onclick=()=>{
+    if(history.state?.guyuBack)history.back();else showTab('growth');
+  };
+  async function openReport(date) {
+    const id=++reportRun, host=$('report-content');
+    host.textContent='正在读取本机报告';
+    $('report-title').textContent=date===today()?'今日知肤报告':'当日知肤报告';
+    try {
+      const module=await reports();
+      if(id!==reportRun)return;
+      reportPage=module.mount({
+        host,date,today,latest,clearCapture,assistant,record,diary,productById,
+        manual:lifestyle.getEntry,imported:k=>window.GUYU_HEALTH.normalizeRecord(state.healthImport?.records?.[k]),
+        goal:state.healthImport?.goalMinutes, navigate:showTab
+      });
+    } catch {if(id===reportRun) host.textContent='暂时无法打开报告，请返回后重试';}
+  }
   function productById(id) { return products.find((product) => product.id === id); }
   function activeProduct() { return productById(state.selectedProductId) || productById('cream-pro') || products[0]; }
   function makeChip(value) { const chip = document.createElement('span'); chip.textContent = value; return chip; }
@@ -399,6 +438,9 @@
   function showTab(tab, scrollId, fromHistory = false) {
     if (!$(`page-${tab}`)) return;
     const previous = activeTab;
+    const reportDate=fromHistory && history.state?.reportDate || (previous==='growth'?diary.date():today());
+    if(previous==='report'){reportRun++;reportPage?.();reportPage=null;}
+    if(previous==='growth' && !fromHistory)history.replaceState({...history.state,diaryDate:diary.date()},'');
     if (previous === 'today' && tab !== 'today') { diary.leave(); if (!$('scan-modal').hidden) closeScanner(); }
     if (previous==='growth' && tab!=='growth') {
       diary.resetPhoto();
@@ -406,7 +448,7 @@
       document.querySelector('.d-calendar')?.close();
     }
     activeTab = tab;
-    document.body.classList.toggle('is-focus', ['mirror', 'assistant','today'].includes(tab));
+    document.body.classList.toggle('is-focus', ['mirror', 'assistant','today','report'].includes(tab));
     document.body.dataset.screen = tab;
     if (tab !== 'mirror') { closePrinciple(false); spots.close(); }
     else spots.refresh();
@@ -414,12 +456,13 @@
     if (tab === 'trends') careObservation.render(); else careObservation.close();
     if (routeReady && !fromHistory && previous !== tab) {
       if(previous==='today') history.replaceState({guyuTab:tab},'','#'+tab);
-      else history.pushState({ guyuTab: tab, guyuBack: previous }, '', '#' + tab);
+      else history.pushState({ guyuTab: tab, guyuBack: previous, ...(tab==='report'?{reportDate}:{}) }, '', '#' + tab);
     }
 
     document.body.classList.toggle('is-welcome', tab === 'welcome');
     document.querySelectorAll('.page').forEach((el) => el.classList.toggle('active', el.id === `page-${tab}`));
-    if (tab === 'growth') diary.overview(previous !== 'today' && previous !== 'trends');
+    if(tab==='report')void openReport(reportDate);
+    if(tab==='growth')diary.overview(!['today','trends','report'].includes(previous),fromHistory?history.state?.diaryDate:null);
     if (tab === 'today') diary.enter(previous);
     const navTab = tab === 'trends' ? 'growth' : ['mirror', 'today'].includes(tab) ? 'products' : tab;
     document.querySelectorAll('.mobile-nav [data-tab], .ai-dock-button[data-tab], .nav-item[data-tab]').forEach((el) => {
@@ -495,7 +538,7 @@
     try {
       const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
       arModule ??= await Promise.race([
-        import('./ar-mirror.mjs?v=20261213-mirror2' + suffix),
+        import('./ar-mirror.mjs?v=20261214-report1' + suffix),
         new Promise((_,reject) => {
           importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),18000);
           abortImport = () => reject(new DOMException('已停止','AbortError'));
@@ -726,6 +769,10 @@
   renderStep(); render(); renderCatalog();
   window.GUYU_LIFESTYLE.applyTypography();
   window.addEventListener('storage', event => {
+    if(event.key==='guyu-mirror-daily-v1'||event.key===null) {
+      clearCapture();
+      if(activeTab==='report') showTab('report',null,true);
+    }
     if (event.key !== STORE && event.key !== null) return;
     state = savedState() || { records: {} };
     render(); renderStep(); renderCatalog();
@@ -734,7 +781,7 @@
   const requestedTab = location.hash === '#lifestyle' ? 'today' : location.hash.slice(1);
   const initialTab = requestedTab && $('page-' + requestedTab)?.classList.contains('page') ? requestedTab : 'welcome';
   const restoreBack = history.state?.guyuTab === initialTab ? history.state.guyuBack : null;
-  history.replaceState({ guyuTab: initialTab, guyuBack: restoreBack }, '', location.pathname + location.search + (initialTab === 'welcome' ? '' : '#' + initialTab));
+  history.replaceState({ ...history.state, guyuTab: initialTab, guyuBack: restoreBack }, '', location.pathname + location.search + (initialTab === 'welcome' ? '' : '#' + initialTab));
   if (initialTab !== 'welcome') showTab(initialTab, null, true);
   window.addEventListener('popstate', event => showTab(event.state?.guyuTab || 'welcome', null, true));
 })();

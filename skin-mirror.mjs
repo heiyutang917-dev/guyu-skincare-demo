@@ -1,9 +1,9 @@
 import { sampler,quality,analysisPasses,zone,names } from './skin-analysis.mjs?v=20261213-mirror2';
 import { resolve,facing,renderer } from './skin-mesh.mjs?v=20261213-mirror2';
 import { bindPoint,isSkinPoint } from './ar-face-contact.mjs?v=20261213-mirror1';
-import { capture,choice,consent,preference,savePhoto,storageError } from './skin-album.mjs?v=20261213-mirror2';
+import { capture,choice,consent,preference,savePhoto,storageError } from './skin-album.mjs?v=20261214-report1';
 
-import {createCare} from './skin-care.mjs?v=20261213-mirror2';
+import {createCare} from './skin-care.mjs?v=20261214-report1';
 const labels={dry:'干燥',tight:'紧绷',oil:'出油感'};
 const levels=['无','轻微','明显'];
 const types=['痘痘','痘印','泛红','其他关注区域'];
@@ -11,6 +11,24 @@ const modes={overview:'综合观察',dark:'暗沉',tone:'均匀度',shine:'油�
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const none=[];
+// Lossless PNG channels store analysis alpha and the valid mask, never screen art.
+async function packLayers({w,h,box,textures,valid},frame,source) {
+  const tile=document.createElement('canvas');
+  tile.width=w;tile.height=h;
+  const ctx=tile.getContext('2d'), pixels=ctx.createImageData(w,h);
+  for(let i=0;i<valid.length;i++){
+    const j=i*4;
+    pixels.data[j]=textures.dark[j+3];
+    pixels.data[j+1]=textures.shine[j+3];
+    pixels.data[j+2]=valid[i]?255:0;
+    pixels.data[j+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  const mask=await new Promise(done=>tile.toBlob(done,'image/png'));
+  const sx=source.width/frame.width,sy=source.height/frame.height;
+  return mask?{mask,box:[box.x*sx,box.y*sy,box.w*sx,box.h*sy]}:null;
+}
+
 export function createMirror(journal,triangles,oval) {
   const {screen,today,days,read,write,records}=journal, $=s=>screen.querySelector(s);
   const stage=$('#camera-stage'),controls=$('#mirror-tools'),message=$('#camera-message');
@@ -38,6 +56,7 @@ export function createMirror(journal,triangles,oval) {
     for(const b of controls.querySelectorAll('[data-layer]'))b.setAttribute('aria-pressed',String(mode===b.dataset.layer));
     opacity.disabled=mode==='raw';
     privacy.hidden=choice()!==null;
+    if(controls.dataset.phase!==phase) journal.phase?.(phase);
     controls.dataset.phase=phase;
   }
   function reset(lost=false) {
@@ -247,7 +266,7 @@ export function createMirror(journal,triangles,oval) {
   listen(stage,'contextmenu',e=>e.preventDefault());
   async function analyzeFrame(frame,metrics,id) {
     phase='scanning';progress=0;update();
-    const date=today(), frozen=document.createElement('canvas');
+    const stamp=new Date(),date=today(), frozen=document.createElement('canvas');
     frozen.width=frame.source.width;frozen.height=frame.source.height;
     frozen.getContext('2d').drawImage(frame.source,0,0);
     const valid=()=>!closed&&ticket===id;
@@ -264,12 +283,21 @@ export function createMirror(journal,triangles,oval) {
       }while(!step.done);
       const result=step.value;
       if(!result.summary.left||!result.summary.right)throw new Error('mask');
+      // Copy the unpainted frame and full masks before care starts fading any marks.
+      const row=await capture(frozen,frame.points,frame.width,frame.height,triangles,metrics,result.summary,date,stamp);
+      if(!valid())return;
+      if(date!==today()){reset();return;}
+      row.captureId=crypto.randomUUID();
+      row.capturedAt=stamp.toISOString();
+      row.layers=await packLayers(result,frame,frozen);
+      if(!valid())return;
+      if(date!==today()){reset();return;}
+      journal.snapshot?.(row);
       care.load(result,triangles);ref=result;phase='done';choose('overview');
       if(allowed&&choice()==='on'){
         try{
-          const row=await capture(frozen,frame.points,frame.width,frame.height,triangles,metrics,result.summary,date);
           if(!valid()||choice()!=='on')return;
-          const state=await savePhoto(row,false,valid);
+          const state=await savePhoto(row,false,()=>!closed&&journal.isLatest?.(row)!==false);
           if(!valid()||choice()!=='on')return;
           if(state==='saved')notify('观察完成 · 今天的留影已保存');
           else {photo=row;ui(replace,state==='exists'?'替换今日留影':'保存今日留影');replace.hidden=false;}

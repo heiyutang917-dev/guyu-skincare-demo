@@ -8,23 +8,26 @@ export function choice() {
 export function consent(yes) {
   try {localStorage.setItem(preference,yes?'on':'off');return true;}catch{return false;}
 }
-const skipKey='guyu-mirror-skip-date';
+export const skipKey='guyu-mirror-skip-date';
 export const storageError='留影未完成，请检查浏览器存储权限和剩余空间';
-function transaction(mode,fn) {
+export function transaction(mode,fn,stores=['daily']) {
   return new Promise((accept,reject)=>{
-    const request=indexedDB.open('guyu-private-mirror-v1',1);
-    request.onupgradeneeded=()=>request.result.createObjectStore('daily',{keyPath:'date'});
+    const request=indexedDB.open('guyu-private-mirror-v1',2);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      for (const name of ['daily','reports']) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name,{keyPath:'date'});
+    };
     let blocked=false;
     request.onblocked=request.onerror=()=>{blocked=true;reject(new Error(storageError));};
     request.onsuccess=()=>{
       const db=request.result;
       if(blocked){db.close();return;}
       try {
-        const tx=db.transaction('daily',mode);
+        const tx=db.transaction(stores,mode);
         let result;
         tx.oncomplete=()=>accept(result);
         tx.onabort=()=>reject(tx.error);
-        fn(tx.objectStore('daily'),v=>{result=v;});
+        fn(tx.objectStore(stores[0]),v=>{result=v;},tx);
       }catch(error){reject(error);}finally{db.close();}
     };
   });
@@ -50,9 +53,9 @@ async function remove(date,today) {
   if(!date||date===today)localStorage.setItem(skipKey,today);
   await transaction('readwrite',store=>date?store.delete(date):store.clear());
 }
-export function capture(source,points,width,height,triangles,metrics,summary,date) {
+export function capture(source,points,width,height,triangles,metrics,summary,date,stamp=new Date()) {
   // Encode only the exact, unpainted inference crop, before the next frame.
-  const time=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const time=stamp.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
   const mesh=points.slice(0,468).map(([x,y,z])=>[x*source.width/width,y*source.height/height,z*source.width/width]);
   return new Promise((ok,fail)=>source.toBlob(blob=>blob?
     ok({blob,mesh,time,date,metrics,summary,triangles}):fail(new Error(storageError)),'image/png'));
@@ -79,7 +82,7 @@ export function openAlbum({screen,today,describe,onConsent,onDelete}) {
   dialog.innerHTML=`<div class="skin-spot-sheet">
     <header class="spot-sheet-head"><h2>历史对比</h2><button class="round-button spot-close" aria-label="关闭">×</button></header>
     <label class="daily-switch"><input type="checkbox">每日留影</label>
-    <p>同意后每天首次观察成功自动保存一张原图，仅存本机浏览器，可关闭及删除，清除网站数据会丢失照片</p>
+    <p>每天首张原图、面部网格和观察图层仅存本机，删除留影也会移除对应图层，另存的报告摘要仍保留</p>
     <p role="status"></p>
     <div class="album-body" hidden>
       <div class="pair"><select aria-label="较早照片"></select><select aria-label="对照照片"></select></div>

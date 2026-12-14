@@ -1,7 +1,7 @@
 import { ApproachGate, FingertipTracker, CheekPoseTracker, cameraFrame, cheekPoses, faceBounds } from './ar-engine.mjs?v=20261129-tzone1';
 import { SkinCutPainter } from './ar-skin-cut.mjs?v=20261129-finger1';
 import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261213-mirror1';
-import { createMirror } from './skin-mirror.mjs?v=20261213-mirror2';
+import { createMirror } from './skin-mirror.mjs?v=20261214-report1';
 import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261206-face-core';
 
 let visionLibrary;

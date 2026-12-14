@@ -112,7 +112,7 @@ export function createCare(journal,stage,inspect,notify){
     element(panel,'span',finish?(completed?'今日护理完成':'本次已跳过'):(completed?'已记录护理':'已跳过'));
     action(panel,'撤销',back,'care-back');
     if(!finish)action(panel,'结束本次',end);
-    else action(panel,'回看分析',()=>{done.clear();undo=[];refresh(mode,blocked);});
+    else action(panel,'回看标注',()=>{done.clear();undo=[];refresh(mode,blocked);});
   }
   function end(){
     clear();finish=performance.now();footer();
