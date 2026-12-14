@@ -6,18 +6,75 @@
       <section class="page assistant-page" id="page-assistant" aria-labelledby="assistant-title">
         <div class="focus-header"><button type="button" class="round-button" data-focus-back aria-label="返回">‹</button><h1 id="assistant-title">知肤答疑</h1><span style="width:44px"></span></div>
         <div class="assistant-scroll" id="assistant-scroll">
-          <div class="ai-product-hero"><img id="ai-product-image" alt=""><div><span class="ai-eyebrow">围绕你的这一款</span><h2 id="ai-product-name"></h2><span id="ai-product-effects"></span><button type="button" class="ai-change" id="ai-change-product">更换产品 ↗</button></div></div>
-          <details class="ai-facts"><summary>先看看产品资料 <span>＋</span></summary><p id="ai-product-facts"></p><small id="ai-product-pending"></small><a id="ai-product-source" target="_blank" rel="noopener">品牌资料 ↗</a></details>
-          <div class="ai-conversation" id="ai-conversation" role="log" aria-label="与知肤助手的对话" aria-live="polite"><div class="ai-intro"><span class="ai-spark" aria-hidden="true">✧</span><h2>这一款，你想了解什么</h2><p>看懂成分，也照顾真实的肤感</p></div></div>
-          <div class="ai-suggestions"><button type="button" data-ai-question="这款产品的公开核心成分分别有什么作用？">成分如何起作用</button><button type="button" data-ai-question="这款产品怎样使用，需要注意什么？">怎么用更合适</button><button type="button" data-ai-question="请结合我选择分享的肤感记录，解释护理时要注意什么；没有记录时请先问我">结合我的肤感</button></div>
+          <div class="ai-product-hero"><img id="ai-product-image" alt=""><div><h2 id="ai-product-name"></h2><span id="ai-product-effects"></span><button type="button" class="ai-change" id="ai-change-product">更换产品 ↗</button></div></div>
+          <details class="ai-facts"><summary>产品资料 <span>＋</span></summary><p id="ai-product-facts"></p><small id="ai-product-pending"></small><a id="ai-product-source" target="_blank" rel="noopener">品牌资料 ↗</a></details>
+          <div class="ai-conversation" id="ai-conversation" role="log" aria-label="与知肤助手的对话" aria-live="polite"></div>
+          <div class="ai-suggestions"><button type="button" data-ai-question="这款产品的公开核心成分分别有什么作用？">核心成分</button><button type="button" data-ai-question="这款产品怎样使用，需要注意什么？">怎么用</button><button type="button" data-ai-question="请结合我选择分享的肤感记录，解释护理时要注意什么；没有记录时请先问我">结合肤感</button></div>
         </div>
-        <div class="ai-compose-area"><div class="ai-connection-line"><span>谷雨知肤助手 · 参赛原型</span></div><label class="ai-share"><input id="ai-share-feelings" type="checkbox"> 使用最近 7 天肤感 <span id="ai-feeling-count"></span></label><details class="ai-context"><summary>本次会发送哪些信息</summary><p id="ai-context-preview"></p><small>不自动发送照片、睡眠、HRV、运动或生活备注<br>你在问题中主动输入的内容也会发送</small></details><form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-question">输入护理问题</label><textarea id="ai-question" rows="1" maxlength="800" placeholder="想了解这款产品的什么" enterkeyhint="send"></textarea><button type="submit" id="ai-send" aria-label="发送问题" disabled>↑</button><button type="button" id="ai-cancel" aria-label="取消回答" hidden>×</button></form><p id="ai-status" role="status">问题与选定信息由 DeepSeek 处理</p><span class="ai-disclaimer">AI 回答供护理参考，不能代替诊断</span></div>
+        <div class="ai-compose-area"><div class="ai-options"><label class="ai-share"><input id="ai-share-feelings" type="checkbox"> 分享近 7 天肤感 <span id="ai-feeling-count"></span></label><details class="ai-context"><summary>说明与连接</summary><button type="button" id="ai-test">检查连接</button><p id="ai-context-preview"></p><small>谷雨知肤助手 · 参赛原型<br>DeepSeek 处理上述信息，不自动发送照片或健康档案。回答仅供参考，不能代替诊断</small></details></div><form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-question">输入护理问题</label><textarea id="ai-question" rows="1" maxlength="800" placeholder="问问这款产品" enterkeyhint="send"></textarea><button type="submit" id="ai-send" aria-label="发送问题" disabled>↑</button><button type="button" id="ai-cancel" aria-label="取消回答" hidden>×</button></form><p id="ai-status" role="status"></p><button type="button" id="ai-check" hidden>检查连接</button></div>
       </section>`);
     const $ = id => document.getElementById(id);
     let current,controller,history=[];
     const base=window.GUYU_AI_CONFIG.endpoint;
-    function viewport() { if (document.body.dataset.screen === 'assistant') $('page-assistant').style.setProperty('--assistant-viewport', `${window.visualViewport?.height || window.innerHeight}px`); }
-    window.visualViewport?.addEventListener('resize', viewport);
+    const page=$('page-assistant'), inputBox=$('ai-question'), vv=window.visualViewport;
+    let frame, checking;
+    function viewport(){
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        if(!page.classList.contains('active') || (vv && vv.scale>1.01))return;
+        const h=vv?.height || innerHeight;
+        page.style.setProperty('--assistant-viewport',h+'px');
+        page.style.setProperty('--assistant-top',(vv?.offsetTop || 0)+'px');
+        page.classList.toggle('editing',document.activeElement===inputBox);
+      });
+    }
+    for(const event of ['scroll','resize'])vv?.addEventListener(event,viewport);
+    window.addEventListener('resize',viewport);
+    inputBox.addEventListener('focus',()=>{
+      page.querySelector('.ai-context').open=false;
+      viewport();
+    });
+    inputBox.addEventListener('blur',viewport);
+    function resetCheck(){
+      checking?.abort();
+      checking=null;
+      $('ai-check').hidden=true;
+      $('ai-check').disabled=false;
+      page.querySelector('.ai-bubble.local')?.remove();
+    }
+    $('ai-test').onclick=()=>{
+      if(controller||checking)return;
+      page.querySelector('.ai-context').open=false;
+      $('ai-check').hidden=false;
+      $('ai-check').click();
+    };
+    $('ai-check').onclick=async()=>{
+      const test=checking=new AbortController();
+      const timer=setTimeout(()=>test.abort(),6000);
+      $('ai-check').disabled=true;
+      $('ai-status').textContent='正在检查连接…';
+      try{
+        const res=await fetch(base+'/api/status',{signal:test.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+        const data=await res.json();
+        if(checking===test)$('ai-status').textContent=data.configured===false?'服务未配置':res.ok&&data.configured?'状态接口可达，请重试提问':'状态接口异常';
+      }catch{
+        if(checking===test)$('ai-status').textContent='状态接口未连通，可先查产品资料';
+      }finally{
+        clearTimeout(timer);
+        if(checking===test){checking=null;$('ai-check').disabled=false;}
+      }
+    };
+    function localInfo(message){
+      const p=product();
+      if(window.GUYU_SKIN.profile(p).pending)return;
+      let value;
+      if(/保湿/.test(message)&&!p.effects.some(x=>x.includes('保湿')))
+        value='产品资料未单列保湿，无法据此确认保湿效果';
+      else if(/用法|怎么用|怎样使用|顺序/.test(message))value=p.use;
+      else if(/成分|配方/.test(message))value=p.ingredients.join('、');
+      else value=p.effects.join('、');
+      if(value)bubble('local',p.short+' · '+value);
+    }
     $('ai-change-product').onclick = () => navigate('products');
     function updateContext() {
       const rows = feelings(), shared = $('ai-share-feelings').checked;
@@ -26,6 +83,7 @@
     }
 
     function controls(){
+      $('ai-test').disabled=!!controller;
       $('ai-send').disabled=!!controller||!$('ai-question').value.trim();
       $('ai-send').hidden=!!controller;
       $('ai-cancel').hidden=!controller;
@@ -33,15 +91,15 @@
       document.querySelectorAll('[data-ai-question]').forEach(b=>b.disabled=!!controller);
     }
     function cancel(){
-      controller?.abort();controller=null;controls();
-      $('ai-status').textContent='问题与选定信息由 DeepSeek 处理';
+      resetCheck();controller?.abort();controller=null;controls();
+      $('ai-status').textContent='';
     }
     $('ai-cancel').onclick = cancel;
     $('ai-share-feelings').onchange = () => { history = []; updateContext(); };
     $('ai-question').addEventListener('input', controls);
     $('ai-question').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('ai-form').requestSubmit(); } });
-    document.querySelectorAll('[data-ai-question]').forEach(button => button.onclick = () => { $('ai-question').value = button.dataset.aiQuestion; controls(); $('ai-question').focus(); });
-    function bubble(role, value) { const node = document.createElement('div'); node.className = 'ai-bubble ' + role; const label = document.createElement('small'); label.textContent = role === 'user' ? '你' : '知肤助手 · DeepSeek'; const text = document.createElement('p'); text.textContent = value.replace(/。/g, '\n'); node.append(label, text); $('ai-conversation').append(node);return node; }
+    document.querySelectorAll('[data-ai-question]').forEach(button => button.onclick = () => { $('ai-question').value = button.dataset.aiQuestion; controls(); $('ai-question').focus({preventScroll:true}); });
+    function bubble(role, value) { const node = document.createElement('div'); node.className = 'ai-bubble ' + role; const label = document.createElement('small'); label.textContent = role === 'local' ? '本地产品资料 · 非 AI 回答' : role === 'user' ? '你' : '知肤助手 · DeepSeek'; const text = document.createElement('p'); text.textContent = value.replace(/。/g, '\n'); node.append(label, text); $('ai-conversation').append(node);return node; }
 
     async function ask(payload,signal){
       const run=new AbortController(),stop=()=>run.abort();
@@ -59,9 +117,14 @@
       e.preventDefault();
       const input=$('ai-question'),message=input.value.trim();
       if(!message||controller)return;
+      resetCheck();
+      input.blur();
+      page.querySelector('.ai-facts').open=false;
+      page.querySelector('.ai-context').open=false;
       const run=controller=new AbortController();
       controls();updateContext();
       const user=bubble('user',message);
+      $('assistant-scroll').scrollTop=$('assistant-scroll').scrollHeight;
       $('ai-status').textContent='正在整理回答…';
       try{
         const data=await ask({message,productId:product().id,feelings:$('ai-share-feelings').checked?feelings():[],history},run.signal);
@@ -72,13 +135,16 @@
           a.textContent='品牌资料 ↗';a.style.color='inherit';reply.append(a);
         }
         history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer.slice(0,1000)}].slice(-6);
-        input.value='';$('ai-status').textContent='可以继续追问';
+        input.value='';$('ai-status').textContent='';
         $('assistant-scroll').scrollTop=$('assistant-scroll').scrollHeight;
       }catch(err){
         user.remove();
         if(controller===run){
-          $('ai-status').textContent=(err.name==='AbortError'?'回答超时':/^[\u4e00-\u9fff]/.test(err.message)?err.message:'服务暂不可用，请检查网络')+' · 再次发送可重试';
-          document.querySelector('.ai-facts').open=true;
+          const network=err.name==='AbortError'||err.name==='TypeError';
+          $('ai-status').textContent=network?(err.name==='AbortError'?'等待超时，可重试':'连接失败，可重试'):/^[\u4e00-\u9fff]/.test(err.message)?err.message:'服务暂不可用';
+          $('ai-check').hidden=!network;
+          if(network)localInfo(message);
+          $('assistant-scroll').scrollTop=$('assistant-scroll').scrollHeight;
         }
       }finally{if(run.signal.aborted)user.remove();if(controller===run){controller=null;controls();}}
     };

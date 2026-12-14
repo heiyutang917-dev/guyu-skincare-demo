@@ -1,0 +1,46 @@
+#page-assistant.page.active {
+  position:fixed; top:var(--assistant-top,0px); inset-inline:0; margin:0 auto;
+  width:100%; max-width:680px; height:var(--assistant-viewport,100dvh);
+  min-height:0; box-sizing:border-box; display:flex; flex-direction:column;
+  animation:none; overflow:hidden; padding-inline:clamp(12px,4vw,22px);
+}
+#page-assistant .focus-header {flex:none; min-height:44px; margin-bottom:4px}
+#assistant-scroll {flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain}
+#page-assistant .ai-product-hero {padding-block:12px; gap:16px}
+#ai-product-image {width:76px; height:100px; object-fit:contain}
+#page-assistant .ai-suggestions {display:flex; flex-wrap:wrap; gap:6px; margin-top:16px}
+#page-assistant .ai-suggestions button {min-height:44px; font-size:14px; padding:6px 12px}
+#ai-conversation:empty {display:none}
+#page-assistant .ai-bubble p {font-size:15px; line-height:1.6; overflow-wrap:anywhere; margin:4px 0}
+#page-assistant .ai-compose-area {flex:none; padding:0; max-height:65%; overflow:auto}
+#page-assistant .ai-options {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap}
+#page-assistant .ai-share,#page-assistant .ai-context summary,#ai-check {
+  display:flex; align-items:center; min-height:44px; margin:0; font-size:13px; gap:6px; color:#37543e
+}
+#page-assistant .ai-context {margin:0}
+#page-assistant .ai-context[open] {width:100%; max-height:19dvh; overflow:auto; padding-bottom:8px}
+#page-assistant .ai-context summary {text-decoration:underline; cursor:pointer}
+#page-assistant #ai-form #ai-question {
+  font:400 16px/1.5 var(--guyu-text,sans-serif)!important; -webkit-text-size-adjust:100%;
+  box-sizing:border-box; min-width:0; min-height:44px; max-height:min(92px,20dvh);
+  padding:10px; flex:1 1 0; overflow-y:auto; border-radius:20px
+}
+#ai-form button {width:44px; height:44px; flex-basis:44px}
+#page-assistant #ai-status {display:inline-block; margin:4px; font-size:13px; color:#315c48}
+#page-assistant #ai-status:empty,#ai-check[hidden] {display:none}
+#ai-check {display:inline-flex; background:none; border:0; text-decoration:underline}
+#page-assistant.editing {padding-bottom:6px}
+#page-assistant.editing .ai-context {display:none}
+#page-assistant.editing .ai-share {min-height:44px}
+#ai-test {min-height:44px; color:#315c48; background:none; border:0; text-decoration:underline}
+#page-assistant .ai-context[open] {max-height:16dvh}
+#page-assistant .ai-options:has(.ai-context[open]) .ai-share {display:none}
+#page-assistant .ai-options {gap:0}
+#page-assistant .ai-share {white-space:nowrap}
+@media(max-width:370px){#ai-feeling-count {display:none}}
+#page-assistant.editing .ai-compose-area {padding-top:4px}
+@media(max-height:420px){
+  #page-assistant .focus-header {height:44px; padding:0}
+  #page-assistant .ai-product-hero {padding-block:0}
+  #ai-product-image {height:66px}
+}
