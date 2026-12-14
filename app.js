@@ -431,7 +431,13 @@
       const select = document.createElement('button'); select.className = 'catalog-select'; select.type = 'button'; select.dataset.selectProduct = product.id;
       select.textContent = '用这一款 ↗';
       select.setAttribute('aria-label', `选择${product.short}，进入 AR 护理`);
-      actions.append(select); card.append(figure, top, title, feature, details, actions); grid.append(card);
+      const ask=document.createElement('button');
+      ask.type='button';ask.className='ai-change';ask.textContent='问问这一款';
+      ask.dataset.askProduct=product.id;
+      ask.style.cssText='min-height:44px;font-size:13px;color:#315c48;white-space:nowrap';
+      ask.onclick=()=>{selectProduct(product.id,false);showTab('assistant');};
+      actions.style.flexWrap='wrap';
+      actions.append(select,ask); card.append(figure, top, title, feature, details, actions); grid.append(card);
     }
   }
 
