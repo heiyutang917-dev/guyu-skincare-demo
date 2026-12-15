@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="guyu-build" content="20261214-ai2">
+  <meta name="guyu-build" content="20261215-pour1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#eaf0ed">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,7 @@
   <script defer src="care-plant.js?v=20261206-licorice"></script>
   <script defer src="care-observation.js?v=20261213-mirror2"></script>
   <script defer src="diary.js?v=20261214-report1"></script>
-  <script defer src="app.js?v=20261214-ai2"></script>
+  <script defer src="app.js?v=20261215-pour1"></script>
   <script defer src="liquid-glass.js?v=20261120-ar5"></script>
   <link rel="stylesheet" href="focus-ui.css?v=20261213-type1">
   <link rel="stylesheet" href="skin-spots.css?v=20261129-handpoint1">
@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="diary.css?v=20261213-diary1">
   <link rel="stylesheet" href="skin-report.css?v=20261214-report1">
   <link rel="stylesheet" href="assistant-mobile.css?v=20261214-ai2">
+  <link rel="stylesheet" href="home-cover.css?v=20261215-pour1">
 </head>
 <body class="is-welcome">
   <div class="app-shell">
@@ -62,19 +63,46 @@
       <header class="topbar"><span class="topbar-brand">谷雨 <i>·</i> 知肤生长图谱</span><span class="prototype-badge">概念原型</span></header>
 
       <section class="page active welcome-page" id="page-welcome" aria-labelledby="welcome-title">
-        <div class="welcome-top">
-          <div class="welcome-brand"><strong>谷雨</strong><span>知肤<br><small>SKIN JOURNAL</small></span></div>
-          <div class="welcome-shortcuts"><button type="button" class="welcome-history" data-journey="assistant" aria-label="AI 知肤助手">AI</button>
-            <button type="button" class="welcome-history" data-journey="mirror">知肤镜</button>
-            <button type="button" class="welcome-history" data-journey="growth" aria-label="查看我的护理记录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v4H1M4 7a9 9 0 1 1-1 9M12 7v5l3 2"/></svg><span>我的记录</span></button>
+        <div class="pour-scene" aria-hidden="true">
+          <img class="pour-photo" src="images/cover-pour.png" alt="" fetchpriority="high">
+          <!-- Both printed details come from the user's original pack shot. -->
+          <div class="pour-label">
+            <svg viewBox="369 393 78 43" overflow="hidden"><image href="images/cover-pack.png" width="810" height="1004"/></svg>
+            <svg viewBox="322 770 166 38" overflow="hidden"><image href="images/cover-pack.png" width="810" height="1004"/></svg>
           </div>
         </div>
-        <div class="welcome-body">
-          <div class="welcome-intro"><div class="welcome-kicker"><span></span> 每日知肤 · 从容开始</div><h1 id="welcome-title" tabindex="-1">给肌肤，<br><em>多一点了解。</em></h1><p>看懂每一次护理，<br>也看见自己慢慢坚持的日常。</p></div>
-          <div class="welcome-ritual"><div class="ritual-caption"><span class="welcome-care-heading">今天的护理 <small id="welcome-care-logged" hidden>今天已记录</small></span><span id="welcome-date"></span></div><ol class="welcome-steps"><li><span>01</span><strong>选产品</strong></li><li><span>02</span><strong>看懂作用</strong></li><li><span>03</span><strong>记录感受</strong></li></ol></div>
-          <div class="welcome-entry"><div class="slide-entry" id="slide-entry"><span class="slide-fill" aria-hidden="true"></span><span id="slide-label" class="slide-label">向右滑动，开始护理</span><span class="slide-end" aria-hidden="true">››</span><button type="button" class="slide-thumb" id="slide-thumb" aria-label="开始今日护理：向右拖动，或轻点进入"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><button type="button" class="welcome-start" data-journey="products">也可轻点进入 <span aria-hidden="true">↗</span></button></div>
+        <div class="cover-frame">
+          <div class="cover-nav">
+            <div class="cover-signature">
+              <img src="images/cover-logo.png" alt="谷雨" width="300" height="162">
+              <div>知肤<small>GUYU-SKINCARE</small></div>
+            </div>
+            <div class="welcome-shortcuts">
+              <button class="welcome-history" type="button" data-journey="assistant" aria-label="AI 知肤助手">AI</button>
+              <button class="welcome-history" type="button" data-journey="mirror">知肤镜</button>
+              <button class="welcome-history" type="button" data-journey="growth" aria-label="查看我的护理记录">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v5h5M3 8a9 9 0 1 1-.2 7M12 7v5l3.5 2"/></svg>我的记录
+              </button>
+            </div>
+          </div>
+          <div class="cover-heading">
+            <p>每日知肤 · 从容开始</p>
+            <h1 id="welcome-title" tabindex="-1">给肌肤，<span>多一点了解</span></h1>
+          </div>
+          <div class="cover-actions">
+            <div class="cover-today guyu-glass">
+              <div>今日知肤<span>记录当下肤感，回看同一位置的变化</span></div>
+              <time id="cover-date"></time>
+            </div>
+            <div class="slide-entry" id="slide-entry">
+              <span id="slide-label" class="slide-label">向右滑动，开始知肤</span>
+              <svg class="cover-next" viewBox="0 0 22 16" aria-hidden="true"><path d="m2 2 6 6-6 6m9-12 6 6-6 6"/></svg>
+              <button type="button" class="slide-thumb" id="slide-thumb" aria-label="向右滑动或轻点开启护理"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-8-8 8 8-8 8"/></svg></button>
+            </div>
+            <button type="button" class="cover-tap">也可轻点进入 <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="cover-credit"><span>GUYU-SKINCARE-DEMO</span><span>独立概念设计</span></div>
         </div>
-        <div class="welcome-foot"><span>GUYU · SKIN JOURNAL</span><span>独立概念设计</span></div>
       </section>
 
       <section class="page diary" id="page-today" aria-labelledby="flow-title">

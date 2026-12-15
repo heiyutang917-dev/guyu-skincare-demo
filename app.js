@@ -56,7 +56,6 @@
   $('page-mirror').querySelector('.mirror-layout').insertAdjacentHTML('afterend', '<div class="journey-actions"><button type="button" class="primary-btn" data-journey="today">下一步，记录感受 ↗</button><button type="button" class="journey-link" data-journey="products">更换产品</button></div>');
   $('page-products').querySelector('h1').textContent = '今天，用哪一款？';
   $('page-products').querySelector('.page-heading p').innerHTML = '选择手边的产品，一起看看它如何起作用。<span class="catalog-size">已收录 <strong id="catalog-total">16</strong> 款谷雨产品</span>';
-  $('welcome-date').textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(new Date());
 
   // Dedicated task screens keep camera and conversation separate from the journal
   $('page-mirror').insertAdjacentHTML('afterbegin', '<div class="focus-header"><button type="button" class="round-button" data-focus-back aria-label="返回">‹</button><h1 id="ar-screen-title">知肤镜</h1></div>');
@@ -96,14 +95,46 @@
   const slideThumb = $('slide-thumb');
   let slideDrag = null;
   let suppressSlideClick = false;
+  const cover = $('page-welcome');
+  let entering = false;
+  const coverDate = $('cover-date');
+  function updateCoverDate() {
+    const now = new Date();
+    coverDate.dateTime = dateKey(now);
+    coverDate.textContent = (now.getMonth()+1) + '月' + now.getDate() + '日';
+  }
+  updateCoverDate();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && activeTab === 'welcome') updateCoverDate();
+  });
+  cover.querySelector('.cover-tap').addEventListener('click', enterCare);
+
+  function progress(value) {
+    cover.style.setProperty('--cover-progress', value);
+  }
+  function enterCare() {
+    if (entering) return;
+    entering = true;
+    progress(1);
+    slideTrack.style.setProperty('--slide-x', Math.max(0,slideTrack.clientWidth-slideThumb.offsetWidth-12)+'px');
+    setTimeout(() => {
+      if (activeTab === 'welcome' && entering) showTab('products');
+      entering = false;
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+  }
   function resetSlide() {
+    updateCoverDate();
+    entering = false;
+    progress(0);
+    cover.classList.remove('cover-drag');
     slideDrag = null;
     slideTrack.classList.remove('is-dragging');
     slideTrack.style.setProperty('--slide-x', '0px');
-    $('slide-label').textContent = '向右滑动，开始护理';
   }
   slideThumb.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
+    if (entering || slideDrag || !event.isPrimary) return;
+    cover.classList.add('cover-drag');
     suppressSlideClick = false;
     slideDrag = { pointer: event.pointerId, start: event.clientX, moved: false, progress: 0 };
     slideThumb.setPointerCapture(event.pointerId);
@@ -116,22 +147,25 @@
     const travel = Math.max(1, slideTrack.clientWidth - slideThumb.offsetWidth - 12);
     const offset = Math.max(0, Math.min(travel, distance));
     slideDrag.progress = offset / travel;
+    progress(slideDrag.progress);
     slideTrack.style.setProperty('--slide-x', `${offset}px`);
-    $('slide-label').textContent = slideDrag.progress >= .85 ? '松开，开始护理' : '向右滑动，开始护理';
   });
   slideThumb.addEventListener('pointerup', (event) => {
     if (!slideDrag || slideDrag.pointer !== event.pointerId) return;
     const complete = slideDrag.progress >= .85;
     suppressSlideClick = slideDrag.moved;
-    resetSlide();
+    slideDrag = null;
+    slideTrack.classList.remove('is-dragging');
+    cover.classList.remove('cover-drag');
+    if (!complete) resetSlide();
     if (slideThumb.hasPointerCapture(event.pointerId)) slideThumb.releasePointerCapture(event.pointerId);
-    if (complete) showTab('products');
+    if (complete) enterCare();
   });
   const cancelSlide = () => { if (slideDrag) { suppressSlideClick = true; resetSlide(); } };
   slideThumb.addEventListener('pointercancel', cancelSlide);
   slideThumb.addEventListener('lostpointercapture', cancelSlide);
   slideThumb.addEventListener('click', (event) => {
-    if (event.detail === 0 || !suppressSlideClick) { resetSlide(); showTab('products'); }
+    if (event.detail === 0 || !suppressSlideClick) { enterCare(); }
     suppressSlideClick = false;
   });
 
@@ -523,7 +557,7 @@
     }
   }
 
-  function render() { renderTodayProduct(); $('welcome-care-logged').hidden = !hasUse(record()); diary.refresh(); renderGrowth(); renderLab(); lifestyle.render(); health.render(lifestyle.getRange()); spots.refresh(); }
+  function render() { renderTodayProduct(); diary.refresh(); renderGrowth(); renderLab(); lifestyle.render(); health.render(lifestyle.getRange()); spots.refresh(); }
 
   function renderStep() { skin.render(formulaPreview||activeProduct(), selectedStep); }
 
@@ -762,7 +796,6 @@
     const key = today();
     if (key === renderedDate) return;
     renderedDate = key;
-    $('welcome-date').textContent = dateLabel(new Date());
     if(activeTab==='growth') diary.overview(true);
     render();
   }
