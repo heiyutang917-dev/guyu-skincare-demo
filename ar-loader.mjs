@@ -71,7 +71,9 @@ async function decodeAsset(bytes, meta, signal) {
       try {
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         raw = await readResponse(new Response(stream), {
-          signal, report: () => {}, limit: meta.rawBytes, total: meta.rawBytes, idleMs: 6000
+          signal, report: () => {}, limit: meta.rawBytes, total: meta.rawBytes, idleMs: 6000,
+          // Stream directly into the final buffer to avoid a second WASM-sized copy.
+          partial: { bytes: new Uint8Array(meta.rawBytes), length: 0 }
         });
       } catch (error) {
         if (signal.aborted || !globalThis.fflate?.gunzipSync) throw error;
@@ -201,8 +203,18 @@ export async function loadARAsset(relative, label, {
   }
 
   try {
-    const cache = await waitFor(globalThis.caches?.open(CACHE_NAME), local, 900).catch(() => null);
-    const cached = await waitFor(cache?.match(key), local, 900).catch(() => null);
+    const cache = await openCache(local);
+    let cached;
+    if (cache) {
+      try { cached = await waitFor(cache.match(key), local, 800); }
+      catch { if (!local.aborted) cacheUnavailable = true; }
+    }
+    if (!cached && !local.aborted && typeof window !== 'undefined') {
+      const copy = memoryFallback.get(key) ??
+        await waitFor(binaryStore(key), local, 500).catch(() => null);
+      if (copy instanceof Uint8Array) cached = new Response(copy);
+    }
+    if (local.aborted) throw abortError();
     if (cached) {
       try {
         const result = await readAsset(cached, meta.packedBytes, () => {});
@@ -210,7 +222,8 @@ export async function loadARAsset(relative, label, {
         return result.raw;
       } catch (error) {
         if (local.aborted) throw error;
-        await waitFor(cache.delete(key), local, 900).catch(() => {});
+        memoryFallback.delete(key);
+        if (cache) await waitFor(cache.delete(key), local, 800).catch(() => {});
       }
     }
 
@@ -225,12 +238,15 @@ export async function loadARAsset(relative, label, {
     }
 
     if (local.aborted) throw abortError();
-    if (cache) {
+    if (cache && !cacheUnavailable) {
       const stored = new Response(result.packed, {
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(result.packed.length) }
       });
-      void cache.put(key, stored).catch(() => {});
-    }
+      void Promise.resolve().then(() => cache.put(key, stored)).catch(() => {
+        cacheUnavailable = true;
+        saveBackup(key, result.packed);
+      });
+    } else saveBackup(key, result.packed);
     return result.raw;
   } catch (error) {
     if (signal?.aborted) throw abortError();
@@ -239,4 +255,86 @@ export async function loadARAsset(relative, label, {
   } finally {
     signal?.removeEventListener('abort', stop);
   }
+}
+
+// Keep MediaPipe resources independent of camera permission, canvas and user data.
+// On WebViews without CacheStorage, persist only verified public binaries in a separate DB.
+function openBinaryStore() {
+  return new Promise((resolve, reject) => {
+    let blocked = false;
+    const request = indexedDB.open(CACHE_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('assets');
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => { blocked = true; reject(new Error('缓存暂不可用')); };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (blocked) { db.close(); return; }
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+}
+async function binaryStore(key, bytes) {
+  const db = await openBinaryStore();
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('assets', bytes ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('assets');
+      const request = bytes ? store.put(bytes, key) : store.get(key);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+const memoryFallback = new Map();
+let cacheUnavailable = false;
+async function openCache(signal) {
+  if (cacheUnavailable) return null;
+  try {
+    return await waitFor(globalThis.caches?.open(CACHE_NAME), signal, 800);
+  } catch {
+    if (!signal.aborted) cacheUnavailable = true;
+    return null;
+  }
+}
+function saveBackup(key, bytes) {
+  // One page-local copy while the write is pending or storage is disabled.
+  if (typeof window === 'undefined') return;
+  memoryFallback.set(key, bytes);
+  void binaryStore(key, bytes).then(() => {
+    if (memoryFallback.get(key) === bytes) memoryFallback.delete(key);
+  }, () => {});
+}
+
+export const FACE_MODEL = 'models/face_landmarker_core.task';
+let visionLibrary;
+const hints = new Set();
+function preloadRuntime(url) {
+  if (typeof document === 'undefined' || !url || hints.has(url)) return;
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'script';
+  link.href = url;
+  link.onerror = () => { hints.delete(url); link.remove(); };
+  hints.add(url);
+  document.head.append(link);
+}
+
+// Download only the runtime variant selected by MediaPipe, alongside the smaller
+// face model. No tasks, video streams or hand models are created during warm-up.
+export async function prepareFaceAssets({ signal, onLoad, retry = '' }) {
+  const options = { signal, onLoad };
+  const modelRequest = loadARAsset(FACE_MODEL, '面部轮廓', options);
+  const engineRequest = (async () => {
+    const suffix = retry ? '?retry=' + encodeURIComponent(retry) : '';
+    const library = visionLibrary ?? await waitFor(import('./vendor/vision_bundle.mjs' + suffix), signal, 25000, '识别组件加载超时，请重试');
+    visionLibrary = library;
+    const fileset = await waitFor(library.FilesetResolver.forVisionTasks(new URL('./vendor/wasm', import.meta.url).href), signal, 6000);
+    preloadRuntime(fileset.wasmLoaderPath);
+    const name = fileset.wasmBinaryPath && new URL(fileset.wasmBinaryPath).pathname.split('/').pop();
+    const binary = name ? await loadARAsset('vendor/wasm/' + name, '识别引擎', options) : null;
+    return { fileset, binary, library };
+  })();
+  const [model, engine] = await Promise.all([modelRequest, engineRequest]);
+  return { model, ...engine };
 }

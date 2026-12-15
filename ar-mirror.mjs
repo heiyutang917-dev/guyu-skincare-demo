@@ -2,16 +2,14 @@ import { ApproachGate, FingertipTracker, CheekPoseTracker, cameraFrame, cheekPos
 import { SkinCutPainter } from './ar-skin-cut.mjs?v=20261129-finger1';
 import { bindTouchPatch, facePaths, faceTriangles, isSkinPoint, touchPose } from './ar-face-contact.mjs?v=20261213-mirror1';
 import { createMirror } from './skin-mirror.mjs?v=20261214-report1';
-import { loadARAsset, waitFor, abortError } from './ar-loader.mjs?v=20261206-face-core';
+import { loadARAsset, waitFor, abortError, prepareFaceAssets, FACE_MODEL } from './ar-loader.mjs?v=20261215-wx1';
 
-let visionLibrary;
 // This build tracks face geometry without the optional expression classifier.
-const FACE_MODEL = 'models/face_landmarker_core.task';
 const COMPLETE_FACE_MODEL = 'models/face_landmarker.task';
 
 /** Camera landmarks are processed locally; 2D proximity cannot verify physical contact. */
 export async function startARMirror({
-  video, stage, canvas, signal, cameraReady, retry = '', effects = true, markerSelection, journal,
+  video, stage, canvas, signal, cameraReady, prepared, retry = '', effects = true, markerSelection, journal,
   onApproach = () => {}, onStatus = () => {}, onLoad = () => {}, onReady = () => {},
   onTracking = () => {}, onCheeks = () => {}, onHandState = () => {}, onFallback = () => {}
 }) {
@@ -37,18 +35,12 @@ export async function startARMirror({
   try {
     onLoad({phase:'module',label:'脸颊识别'});
     const options = { signal: loading.signal, onLoad };
-    const modelRequest = loadARAsset(faceModel, '面部轮廓', options);
-    const engineRequest = (async () => {
-      const suffix = retry ? '?retry=' + encodeURIComponent(retry) : '';
-      const library = visionLibrary ?? await waitFor(import('./vendor/vision_bundle.mjs' + suffix), loading.signal, 15000, '识别组件加载超时，请重试');
-      visionLibrary = library;
-      ({ FaceLandmarker, HandLandmarker } = library);
-      const fileset = await waitFor(library.FilesetResolver.forVisionTasks(new URL('./vendor/wasm', import.meta.url).href), loading.signal, 6000);
-      if (!fileset.wasmBinaryPath) return { fileset };
-      const filename = new URL(fileset.wasmBinaryPath).pathname.split('/').pop();
-      return { fileset, binary: await loadARAsset('vendor/wasm/' + filename, '识别引擎', options) };
-    })();
-    const [model, { fileset, binary }] = await Promise.all([modelRequest, engineRequest, cameraReady]);
+    const [assets] = await Promise.all([
+      prepared || prepareFaceAssets({ ...options, retry }), cameraReady
+    ]);
+    prepared = null;
+    const { model, fileset, binary, library } = assets;
+    ({ FaceLandmarker, HandLandmarker } = library);
     wasm = fileset;
     if (binary) {
       wasmURL = URL.createObjectURL(new Blob([binary], { type: 'application/wasm' }));

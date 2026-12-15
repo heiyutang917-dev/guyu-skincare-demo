@@ -18,6 +18,53 @@
   let arSession = null;
   let arLoadController = null;
   let arModule = null;
+  const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+  const mobileMirror = inWeChat || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // Start hands only after the face session is ready, unless paused in this tab.
+  let warmTimer, warmJob, preferHands = true;
+  function prepareMirror(retry = '') {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const latest = new Map();
+    const job = {controller, latest, notify:null};
+    function update(info) {
+      if (signal.aborted) return;
+      if (info.phase !== 'unpack' || !latest.has(info.label)) latest.set(info.label, info);
+      job.notify?.(info);
+    }
+    const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
+    // Start the binaries in parallel with the analysis and rendering modules.
+    job.assets = import('./ar-loader.mjs?v=20261215-wx1' + suffix).then(loader =>
+      loader.prepareFaceAssets({signal, onLoad:update, retry}));
+    job.module = arModule ? Promise.resolve(arModule) : import('./ar-mirror.mjs?v=20261215-wx1' + suffix);
+    job.ready = Promise.all([job.module, job.assets]);
+    job.ready.then(() => {
+      if (warmJob === job) {
+        // Release unpacked arrays if the user stays on the drawing.
+        warmTimer = setTimeout(cancelWarmup, 30000);
+      }
+    }, () => {
+      if (warmJob === job) cancelWarmup();
+    });
+    return job;
+  }
+  function cancelWarmup() {
+    clearTimeout(warmTimer);
+    warmJob?.controller.abort();
+    warmJob = null;
+  }
+  function scheduleMirrorWarmup() {
+    if (!mobileMirror || !window.isSecureContext || !navigator.mediaDevices?.getUserMedia ||
+        navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || '') ||
+        /NetType\/(?:2G|3G)/i.test(navigator.userAgent)) return;
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (activeTab === 'mirror' && !document.hidden && !warmJob && !arLoadController && !mirrorStream) {
+        warmJob = prepareMirror();
+      }
+    }, 350);
+  }
+
   let cameraRun = 0;
   let selectedStep = 0;
   let activeTab = 'welcome';
@@ -517,6 +564,7 @@
     });
     if (tab === 'welcome') resetSlide();
     if (tab !== 'mirror') { stopMirror(); skin.stop(); }
+    else if (scrollId !== 'lab-section') scheduleMirrorWarmup();
     window.scrollTo({ top: 0, behavior: 'instant' });
     const heading = $(`page-${tab}`).querySelector('h1, h2');
     if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -569,7 +617,11 @@
   async function startTracking(run, retry = '', cameraReady) {
     arLoadController?.abort();
     handToggle.hidden = true;
-    const controller = new AbortController(); arLoadController = controller;
+    clearTimeout(warmTimer);
+    if (retry) cancelWarmup();
+    const job = warmJob || prepareMirror(retry);
+    warmJob = null;
+    const controller = job.controller; arLoadController = controller;
     $('ar-loading').hidden = false; $('ar-retry').hidden = true; $('ar-load-progress').hidden = false; $('ar-load-progress').removeAttribute('value');
     $('ar-retry').textContent = '重试识别';
     $('ar-load-label').textContent = '准备面部识别';
@@ -580,55 +632,76 @@
       const label = $('ar-load-label');
       if (label.textContent !== text) label.textContent = text;
     };
+    let lastPaint = -Infinity;
+    let tracking = null, handState = 'off';
+    function showTrackingHint() {
+      if (run !== cameraRun || controller.signal.aborted || !tracking) return;
+      const text = !tracking.face ? '请将脸部移到镜头中'
+        : handState === 'loading' ? '手势加载中，可先点按圆点'
+        : handState === 'failed' ? '手势暂不可用，可点按圆点'
+        : handState !== 'ready' ? '点按圆点，或开启手势'
+        : tracking.hand ? '食指对准圆点，停一下打开记录'
+        : '点按圆点，或用镜头里的食指对准圆点';
+      $('camera-message').textContent = text;
+    }
+    const onProgress = (info) => {
+      if (run !== cameraRun || controller.signal.aborted) return;
+      if (info.phase === 'module' && downloads.size) return;
+      if (info.phase === 'ready') { $('ar-loading').hidden = true; return; }
+      $('ar-loading').hidden = false;
+      const progress = $('ar-load-progress');
+      if (info.phase === 'failed') {
+        downloads.clear();
+        setLoadLabel('面部定位暂停，可以重试');
+        $('ar-retry').textContent = '重试面部定位';
+        progress.hidden = true; $('ar-retry').hidden = false; return;
+      }
+      progress.hidden = false;
+      if (info.phase === 'unpack' && downloads.has(info.label)) {
+        downloads.set(info.label, { loaded:info.loaded, total:info.loaded });
+      }
+      if (info.phase === 'download') {
+        downloadStarted ??= Date.now();
+        const mb = n => (n / 1048576).toFixed(1);
+        downloads.set(info.label, { loaded: info.loaded, total: info.total });
+        const now = performance.now();
+        if (info.loaded && info.loaded < info.total && now - lastPaint < 120) return;
+        lastPaint = now;
+        const parts = Array.from(downloads.values());
+        const loaded = parts.reduce((sum, part) => sum + part.loaded, 0);
+        const total = parts.reduce((sum, part) => sum + part.total, 0);
+        const label = parts.length > 1 ? '面部识别资源' : info.label;
+        const slow = Date.now() - downloadStarted >= 25000 ? ' · 慢速下载中' : '';
+        setLoadLabel(`下载${label} ${mb(loaded)} / ${mb(Math.max(loaded, total))} MB${slow}`);
+        progress.max = Math.max(1, loaded, total); progress.value = loaded;
+      } else if (info.phase === 'unpack' && Array.from(downloads.values()).some(part => part.loaded < part.total)) {
+        return;
+      } else {
+        progress.removeAttribute('value');
+        const action = { unpack: '校验', retry: '重新下载' }[info.phase] || '启动';
+        setLoadLabel(action + info.label + '…');
+      }
+    };
+    job.notify = onProgress;
+    job.latest.forEach(onProgress);
     try {
-      const suffix = retry ? '&retry=' + encodeURIComponent(retry) : '';
       arModule ??= await Promise.race([
-        import('./ar-mirror.mjs?v=20261214-report1' + suffix),
+        job.module,
         new Promise((_,reject) => {
-          importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),18000);
+          importTimer = setTimeout(() => reject(new Error('识别组件加载超时，请重试')),25000);
           abortImport = () => reject(new DOMException('已停止','AbortError'));
           controller.signal.addEventListener('abort',abortImport,{once:true});
         })
       ]);
       clearTimeout(importTimer); controller.signal.removeEventListener('abort',abortImport);
       if (run !== cameraRun || controller.signal.aborted) return;
-      const session = await arModule.startARMirror({ video:$('camera-video'), stage, canvas:overlay, signal:controller.signal, cameraReady, retry,
+      const session = await arModule.startARMirror({ video:$('camera-video'), stage, canvas:overlay, signal:controller.signal, cameraReady, prepared:job.assets, retry,
         journal, markerSelection: {
           isAvailable: () => run === cameraRun && arDrawer.hidden && spots.canPoint(),
           onAim: spots.pointRegion,
           onSelect: spots.openCameraRegion
         },
-        onLoad: (info) => {
-          if (run !== cameraRun) return;
-          if (info.phase === 'ready') { $('ar-loading').hidden = true; return; }
-          $('ar-loading').hidden = false;
-          const progress = $('ar-load-progress');
-          if (info.phase === 'failed') {
-            downloads.clear();
-            setLoadLabel('面部定位暂停，可以重试');
-            $('ar-retry').textContent = '重试面部定位';
-            progress.hidden = true; $('ar-retry').hidden = false; return;
-          }
-          progress.hidden = false;
-          if (info.phase === 'download') {
-            downloadStarted ??= Date.now();
-            const mb = n => (n / 1048576).toFixed(1);
-            downloads.set(info.label, { loaded: info.loaded, total: info.total });
-            const parts = Array.from(downloads.values());
-            const loaded = parts.reduce((sum, part) => sum + part.loaded, 0);
-            const total = parts.reduce((sum, part) => sum + part.total, 0);
-            const label = parts.length > 1 ? '面部识别资源' : info.label;
-            const slow = Date.now() - downloadStarted >= 25000 ? ' · 慢速下载中' : '';
-            setLoadLabel(`下载${label} ${mb(loaded)} / ${mb(Math.max(loaded, total))} MB${slow}`);
-            progress.max = Math.max(1, loaded, total); progress.value = loaded;
-          } else if (info.phase === 'unpack' && Array.from(downloads.values()).some(part => part.loaded < part.total)) {
-            return;
-          } else {
-            progress.removeAttribute('value');
-            const action = { unpack: '校验', retry: '重新下载' }[info.phase] || '启动';
-            setLoadLabel(action + info.label + '…');
-          }
-        },
+        onLoad: onProgress,
         onReady: (kind) => {
           if (run !== cameraRun || kind !== 'face') return;
           downloads.clear();
@@ -637,12 +710,14 @@
           stage.classList.add('ar-ready');
         },
         onTracking: found => {
-          if (run === cameraRun) $('camera-message').textContent = found.face
-            ? (found.hand ? '食指对准圆点，停一下打开记录' : '点按圆点，或用镜头里的食指对准圆点') : '请将脸部移到镜头中';
+          tracking = found;
+          showTrackingHint();
         },
         onCheeks: poses => { if (run === cameraRun) spots.moveMarkers(poses); },
         onHandState: state => {
           if (run !== cameraRun) return;
+          handState = state;
+          showTrackingHint();
           handToggle.setAttribute('aria-pressed', String(state === 'loading' || state === 'ready'));
           handToggle.textContent = { off:'开启手势', loading:'取消手势加载', ready:'暂停手势', failed:'重试手势' }[state];
         },
@@ -652,8 +727,9 @@
       });
       if (run !== cameraRun || controller.signal.aborted) { session.stop(); return; }
       arSession = session;
+      handToggle.textContent = '开启手势';
       handToggle.hidden = false;
-      void session.setHandEnabled(true);
+      if (preferHands) void session.setHandEnabled(true);
     } catch (error) {
       if (run !== cameraRun || controller.signal.aborted) return;
       controller.abort();
@@ -662,6 +738,9 @@
       $('ar-load-label').textContent = message; $('ar-load-progress').hidden = true; $('ar-retry').hidden = false; $('ar-loading').hidden = false;
       $('camera-message').textContent = '面部定位尚未就绪，可重试或返回脸部图';
     } finally {
+      job.notify = null;
+      job.latest.clear();
+      job.ready = job.assets = job.module = null;
       clearTimeout(importTimer);
       if (abortImport) controller.signal.removeEventListener('abort', abortImport);
     }
@@ -710,6 +789,7 @@
   }
   function stopMirror(message = '点选部位，记录或回看肤感') {
     $('page-mirror').querySelector('.mirror-album')?.close();
+    cancelWarmup();
     cameraRun += 1;
     arLoadController?.abort(); arLoadController = null;
     arSession?.stop(); arSession = null;
@@ -793,7 +873,8 @@
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('scan-modal').hidden) closeScanner(); });
   $('camera-toggle').addEventListener('click', toggleMirror);
   handToggle.addEventListener('click', () => {
-    void arSession?.setHandEnabled(handToggle.getAttribute('aria-pressed') !== 'true');
+    preferHands = handToggle.getAttribute('aria-pressed') !== 'true';
+    void arSession?.setHandEnabled(preferHands);
   });
   document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => skin.choose(Number(button.dataset.step))));
   let renderedDate = today();
