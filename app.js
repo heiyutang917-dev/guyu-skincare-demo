@@ -394,7 +394,7 @@
 
   function renderTodayProduct() {
     const product = activeProduct(); if (!product) return;
-    assistant.render();
+    if (activeTab !== 'welcome') assistant.render();
     document.querySelectorAll('.journey-product').forEach((element) => { element.textContent = product.short; });
   }
 
@@ -415,7 +415,11 @@
     $('lab-evidence-source').textContent = `阅读${product.sourceType} ↗`;
   }
 
+  // Avoid building hidden product cards or queuing their photos on first paint.
+  let catalogPending = false;
   function renderCatalog() {
+    if (activeTab === 'welcome') { catalogPending = true; return; }
+    catalogPending = false;
     $('catalog-total').textContent = String(products.length);
     $('catalog-date').textContent = CATALOG.checkedAt;
     const query = $('catalog-search').value.trim().toLocaleLowerCase('zh-CN');
@@ -430,8 +434,8 @@
     for (const product of filtered) {
       const card = document.createElement('article'); card.className = `catalog-card${state.selectedProductId === product.id ? ' selected' : ''}`;
       const figure = document.createElement('figure'); figure.className = 'catalog-photo';
-      const photo = document.createElement('img'); photo.src = product.image; photo.alt = `${product.short}产品外观`;
-      photo.loading = 'lazy'; photo.decoding = 'async';
+      const photo = document.createElement('img'); photo.alt = `${product.short}产品外观`;
+      photo.loading = 'lazy'; photo.decoding = 'async'; photo.src = product.image;
       const credit = document.createElement('figcaption');
       const imageSource = document.createElement('a'); imageSource.href = product.imageSource;
       imageSource.target = '_blank'; imageSource.rel = 'noopener'; imageSource.textContent = '图片来自谷雨官网 ↗';
@@ -488,6 +492,7 @@
       document.querySelector('.d-calendar')?.close();
     }
     activeTab = tab;
+    if (tab === 'products' && catalogPending) renderCatalog();
     document.body.classList.toggle('is-focus', ['mirror', 'assistant','today','report'].includes(tab));
     document.body.dataset.screen = tab;
     if (tab !== 'mirror') { closePrinciple(false); spots.close(); }

@@ -1,4 +1,3 @@
-/* The photograph and both print crops share the same 959 × 1639 coordinate space. */
 #page-welcome.active {
   --cover-progress:0;
   --ink:#152f25;
@@ -6,11 +5,15 @@
   --u:min(1vw,.56vh,7px);
   --u:min(1vw,.56dvh,7px);
   --ease:320ms cubic-bezier(.22,.75,.25,1);
-  position:relative; isolation:isolate; display:block; box-sizing:border-box;
+  position:fixed; inset:0; isolation:isolate; display:block; box-sizing:border-box;
   height:100vh; height:100dvh; width:100%; max-width:none; min-height:0;
   margin:0; padding:0; overflow:hidden; animation:none; background:#f3f1ec;
   color:var(--ink); font-family:var(--guyu-text); -webkit-text-size-adjust:100%;
 }
+body.is-welcome {overflow:hidden; overscroll-behavior:none}
+body.is-welcome .app-shell {min-height:0}
+#page-welcome .pour-scene picture {display:block; width:100%; height:100%}
+#page-welcome.cover-drag .pour-scene {will-change:transform}
 #page-welcome::before,#page-welcome::after {content:none}
 #page-welcome.cover-drag {--ease:0s}
 #page-welcome .pour-scene {
@@ -20,12 +23,6 @@
   transition:transform var(--ease); pointer-events:none; isolation:isolate
 }
 .pour-photo {display:block; width:100%; height:100%}
-.pour-label {
-  position:absolute; left:70%; top:37.35%; width:13%; transform-origin:0 0;
-  transform:rotate(-116.5deg); mix-blend-mode:multiply; opacity:.86; filter:contrast(1.55) brightness(1.12)
-}
-.pour-label svg {display:block; position:absolute; width:60%; transform:translate(-50%,-50%); overflow:hidden}
-.pour-label svg+svg {width:100%; margin-top:210%}
 #page-welcome .cover-frame {
   position:relative; height:100%; width:min(100%,700px); margin:auto;
   --safe-b:env(safe-area-inset-bottom,0px);
@@ -72,7 +69,7 @@
 }
 #page-welcome #welcome-title {
   margin:0; padding:0; color:var(--ink); text-align:left;
-  font:400 calc(8.75 * var(--u))/1.58 var(--guyu-display); letter-spacing:.065em; font-synthesis:none
+  font:400 calc(8.75 * var(--u))/1.58 "Journal Cover",var(--guyu-display); letter-spacing:.065em; font-synthesis:none
 }
 #page-welcome #welcome-title span {display:block; font:inherit; letter-spacing:inherit; color:var(--muted)}
 #page-welcome .cover-actions,#page-welcome .cover-credit {
@@ -155,4 +152,11 @@
 @media(prefers-reduced-motion:reduce) {
   #page-welcome.active {--ease:0s}
   #page-welcome .pour-scene {transform:translate(-44%,-52%)}
+}
+
+/* Nine glyphs of Journal Song (Noto Serif SC Regular). Copyright 2017-2024 Adobe.
+   SIL Open Font License 1.1, see fonts/journal-song-OFL.txt */
+@font-face {
+  font-family:"Journal Cover"; font-weight:400; font-display:swap;
+  src:url("data:font/woff2;base64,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") format("woff2");
 }
