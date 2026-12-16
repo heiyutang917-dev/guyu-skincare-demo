@@ -1,44 +1,160 @@
-/* Web material inspired by Liquid Glass; content remains a quiet reading surface. */
+/* Frosted controls share a single material. Text and icons sit above both optical layers. */
 :root{
   --lg-ink:#274437;--lg-muted:#586f61;
-  --lg-fill:linear-gradient(140deg,#ffffffe0 0%,#ffffff66 42%,#e6efe85e 100%);
-  --lg-rim:#ffffffd9;
-  --lg-shadow:0 8px 24px #183c2c12,0 1px 4px #183c2c12,inset 0 1px 1px #ffffffed,inset 0 -1px 1px #4d715c20;
-  --lg-blur:blur(20px) saturate(1.5);
+  --lg-clear:linear-gradient(137deg,#ffffff99,#ffffff3b 46%,#e6efe84d 72%,#ffffff78);
+  --lg-rim:#ffffff75;
+  --lg-edge:inset 1px 1px 1px #ffffffd4,inset -1px -1px 1px #ffffff77,inset 0 -2px 3px #4d715c20;
+  --lg-shadow:var(--lg-edge),0 5px 15px #183c2c0d,0 1px 3px #183c2c0b;
+  --lg-spring:cubic-bezier(.2,.9,.26,1.38);
 }
 body{background-color:#eaf0eb;background-image:radial-gradient(ellipse at 102% 25%,#9bbfa54a 0%,#9bbfa500 48%),radial-gradient(ellipse at -12% 79%,#d5dfbd6b 0%,#d5dfbd00 47%),linear-gradient(126deg,#f2f5ef 0%,#e5eee7 49%,#f1f4ed 100%);background-attachment:fixed;color:var(--lg-ink)}
+
 .glass-local{position:relative}
-.guyu-glass{isolation:isolate;border:1px solid var(--lg-rim);background:var(--lg-fill);color:var(--lg-ink);box-shadow:var(--lg-shadow);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);-webkit-tap-highlight-color:transparent}
-.guyu-glass::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at var(--glass-x,15%) var(--glass-y,0%),#ffffffc2 0%,#ffffff24 42%,#ffffff00 70%),linear-gradient(163deg,#ffffff47 0%,#ffffff00 35%,#769b8515 67%,#ffffff80 100%);opacity:.8;transition:opacity .2s ease}
-.guyu-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;box-shadow:inset 1px 1px 0 #ffffffb3,inset -1px -1px 1px #ffffff85,inset 0 0 0 1px #2349320b}
-button.guyu-glass{transition:scale .3s cubic-bezier(.2,.8,.2,1.2),box-shadow .25s,background .25s;color:var(--lg-ink)}
+.guyu-glass{
+  --lg-fill:var(--lg-clear);
+  --lg-light:#ffffffc4;
+  --lg-blur:blur(10px) saturate(1.25);
+  isolation:isolate;border:1px solid var(--lg-rim);
+  background:var(--lg-fill);color:var(--lg-ink);box-shadow:var(--lg-shadow);
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  -webkit-tap-highlight-color:transparent
+}
+.guyu-glass::before,.guyu-glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none
+}
+.guyu-glass::before{
+  background:radial-gradient(ellipse 48% 115% at var(--glass-x,17%) var(--glass-y,-15%),var(--lg-light),transparent 94%),
+    linear-gradient(157deg,#fff2,transparent 42%,#769b8512 70%,#ffffff45);
+  opacity:.55;transition:opacity .26s ease
+}
+.guyu-glass.glass-lit::before,button.guyu-glass.glass-down::before{opacity:1;transition-duration:.08s}
+/* A narrow lens bevel, brightest at the top left and opposite corner.
+   Safari uses the prefixed XOR mask. Without masks the inset rim remains. */
+@supports (mask-composite:exclude) or (-webkit-mask-composite:xor){
+  .guyu-glass::after,.glass-nav-lens::after{
+    content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+    padding:1.35px;opacity:.84;
+    background:radial-gradient(ellipse 34% 110% at var(--glass-x,10%) var(--glass-y,0%),#fff,transparent),
+      linear-gradient(152deg,#fff 1%,#ffffff28 22%,transparent 39%,#769b852e 56%,#ffffffdb 86%,#fff3);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude
+  }
+}
+button.guyu-glass{transition:scale .32s var(--lg-spring),box-shadow .22s,background-color .22s;color:var(--lg-ink)}
 button.guyu-glass:hover{filter:none}
-button.guyu-glass.glass-down{scale:.965;box-shadow:0 3px 8px #14372212,inset 0 1px 2px #ffffffbd,inset 0 0 15px #ffffff52}
-button.guyu-glass.glass-down::before{opacity:1}
-.guyu-glass:focus-visible{outline:3px solid #407559;outline-offset:4px}
-/* One tinted glass treatment identifies the main action. */
-:is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb).guyu-glass{--lg-fill:linear-gradient(145deg,#38634fe8,#1f4938ed);--lg-rim:#d7ecddbd;color:#fff;box-shadow:0 6px 17px #214b3624,inset 0 1px 1px #ffffffa3,inset 0 -1px 1px #102e2638}
-:is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb).guyu-glass::before{background:radial-gradient(ellipse at var(--glass-x,12%) var(--glass-y,0%),#f2ffed6e,#c2e0ca0d 58%,#ffffff00 76%),linear-gradient(160deg,#ffffff16,#ffffff00 57%,#c5e3d223);opacity:.8}
-:is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb).guyu-glass::after{box-shadow:inset 1px 1px 0 #ffffff8c,inset -1px -1px 1px #c8e9d433}
+button.guyu-glass.glass-down{scale:.968 .935;transition-duration:.1s;box-shadow:var(--lg-edge),0 1px 4px #1437220e}
+.guyu-glass:focus-visible,.mobile-nav button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+:is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb,.diary-primary,#mechanism-play).guyu-glass{
+  --lg-fill:linear-gradient(145deg,#38634ff5,#1f4938f2);
+  --lg-light:#f2ffed35;--lg-rim:#d7ecdd8a;
+  --lg-blur:none;color:var(--white,#fff);
+  box-shadow:0 5px 13px #214b361c,inset 0 1px 1px #ffffffa3,inset 0 -2px 2px #102e2638
+}
+:is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb,.diary-primary,#mechanism-play).guyu-glass::before{
+  background:radial-gradient(ellipse 52% 115% at var(--glass-x,15%) var(--glass-y,-12%),var(--lg-light),transparent 90%),
+    linear-gradient(162deg,#fff1,transparent 48%,#c5e3d21a)
+}
 :is(.primary-btn,.catalog-select,.camera-toggle).guyu-glass:active{transform:none}
-/* The entry lens follows the existing drag position and retains pointer capture. */
-.slide-entry.guyu-glass{--lg-fill:linear-gradient(125deg,#ffffff9e,#ffffff38 55%,#ffffff6e);--lg-blur:blur(22px) saturate(1.7);box-shadow:0 10px 28px #294b371a,0 1px 3px #22463014,inset 0 2px 2px #fffffff2,inset 0 -1px 2px #628a712b}
+/* Journal controls: transparent rim, reflected light and a tinted primary lens. */
+:is(#page-growth,#page-trends,#page-today) button.guyu-glass:is(.diary-head>button,.d-date-line>button,#flow-head>button,.d-product>button,.d-quick>button){
+  --lg-fill:linear-gradient(123deg,#ffffff8f,#ffffff2b 41%,#ffffff10 64%,#ffffff72);
+  --lg-blur:blur(9px) saturate(1.26);
+  --lg-light:#ffffffeb;
+  background:var(--lg-fill);color:var(--d-ink);
+  border:1px solid #ffffff90;border-radius:999px;
+  box-shadow:inset 1px 1px 1px #fffffff2,inset -1px -1px 1px #ffffffbb,
+    inset 0 -4px 6px #67908024,inset 0 3px 6px #ffffff73,
+    0 1px 2px #27443714,0 5px 12px #2744370f;
+}
+#page-growth .d-date-line{column-gap:4px}
+#page-growth .d-date-line button[data-week]{width:44px;flex:none}
+#page-growth .d-date-line button[data-day]{padding:0 8px}
+#page-growth .d-date-line button.guyu-glass:disabled{opacity:.45;box-shadow:var(--lg-edge)}
+#page-today .d-quick button.guyu-glass[aria-pressed=true]{background:var(--d-soft);border-color:#67908099}
+#page-today #flow-head button[data-action=skip]{width:auto;padding:0 10px}
+:is(#page-growth,#page-trends,#page-today) .diary-head>button.guyu-glass::before{
+  background:radial-gradient(ellipse 54% 88% at var(--glass-x,21%) var(--glass-y,0%),#fffffff2,transparent 95%),
+    linear-gradient(156deg,#ffffff65,transparent 41%,#67908016 56%,#ffffff6e 87%);
+  opacity:.85
+}
+:is(#page-growth,#page-today) button.guyu-glass:is(.diary-primary,.d-week [aria-pressed=true]){
+  --lg-blur:blur(12px) saturate(1.35);
+  --lg-fill:linear-gradient(125deg,#679080c9,#28634dec 29%,#1f4938f2 61%,#38634fd6);
+  --lg-light:#ffffff78;
+  background:var(--lg-fill);color:var(--white,#fff);border:1px solid #ffffff8c;
+  box-shadow:inset 1px 1px 1px #ffffffde,inset -1px -1px 1px #d7ecdd9c,
+    inset 0 4px 7px #ffffff30,inset 0 -5px 9px #102e263b,
+    0 2px 3px #183c2c15,0 8px 16px #214b3621;
+}
+:is(#page-growth,#page-today) button.guyu-glass:is(.diary-primary,.d-week [aria-pressed=true])::before{
+  opacity:.88;
+  /* Keep moving reflections off the central white label. */
+  -webkit-mask-image:linear-gradient(90deg,#000 18%,#0003 35% 65%,#000 82%);
+  mask-image:linear-gradient(90deg,#000 18%,#0003 35% 65%,#000 82%);
+  background:
+    radial-gradient(ellipse 28% 87% at var(--glass-x,11%) var(--glass-y,-12%),var(--lg-light),transparent 95%),
+    radial-gradient(ellipse 38% 45% at 86% 105%,#d7ecdd85,transparent),
+    linear-gradient(165deg,#fff2,transparent 34%,transparent 70%,#ffffff24);
+}
+#page-growth .d-week button.guyu-glass[aria-pressed=true]{
+  --lg-fill:linear-gradient(140deg,#679080,#28634d 44%,#1f4938 77%,#679080);
+  --lg-blur:none;border-width:0;box-shadow:var(--lg-edge),inset 0 -4px 7px #102e2638;
+}
+:is(#page-growth,#page-today,#page-trends) button.guyu-glass.glass-down::before{
+  opacity:1;--lg-light:#ffffff87
+}
+:is(#page-growth,#page-today) button.diary-primary.guyu-glass.glass-down{
+  scale:.978 .925;
+  box-shadow:var(--lg-edge),inset 0 3px 9px #102e2638,0 2px 6px #214b3621
+}
+@media(prefers-reduced-motion:reduce){
+  :is(#page-growth,#page-today) button.diary-primary.guyu-glass.glass-down{scale:1}
+}
+.ai-suggestions button.guyu-glass{background:var(--lg-fill);color:var(--lg-ink);--lg-blur:none}
 .slide-entry .slide-fill{background:linear-gradient(90deg,#b9d1c064,#c7dfca24);border-radius:inherit}
-.slide-entry .slide-thumb{border-width:1.5px;box-shadow:0 3px 10px #1d4c3433,0 0 0 3px #ffffff30,inset 0 2px 2px #ffffff94}
-.slide-entry .slide-label{color:#365c46;font-size:12px;text-shadow:0 1px 0 #ffffffb3}.slide-entry .slide-end{color:#658a70}
+.slide-entry .slide-label{color:#365c46;font-size:12px;text-shadow:0 1px 0 #ffffffb3}
+.slide-entry .slide-end{color:#658a70}
 .welcome-history.guyu-glass{font-size:11px;color:#365b46}
 .welcome-ritual{background:linear-gradient(145deg,#fafff9db,#f7fbf3b8);border-color:#ffffffd9;box-shadow:0 7px 22px #26453006,inset 0 1px 1px #fff}
-/* The navigation is a single glass surface with a fluid selection fill. */
-.mobile-nav.guyu-glass{width:270px;padding:6px;gap:4px;--lg-fill:linear-gradient(150deg,#ffffffae,#edf5eb66 70%,#ffffff85);--lg-blur:blur(26px) saturate(1.8);box-shadow:0 12px 32px #1c3e2b24,0 2px 5px #1c3e2b12,inset 0 1.5px 1px #fffffff0,inset 0 -1px 1px #4c705e38}
-.mobile-nav button{position:relative;z-index:1;flex:1;width:auto;min-height:54px;gap:4px;color:#647d6c;transition:color .25s,scale .25s;transform:none}
-.mobile-nav button.active{background:transparent;color:#1e5038;box-shadow:none;font-weight:600}
-.mobile-nav button:active{scale:.94;transform:none}.mobile-nav button svg{width:21px;height:21px}.mobile-nav button span{font-size:10px}
-.glass-nav-lens{position:absolute;top:6px;left:0;height:calc(100% - 12px);width:var(--nav-lens-width,82px);transform:translateX(var(--nav-lens-left,6px));background:linear-gradient(145deg,#ffffffc9,#d6e6d5a6);border:1px solid #ffffffd9;border-radius:999px;box-shadow:0 2px 6px #2d55361c,inset 0 1px 0 #fff,inset 0 -1px 1px #4b755629;pointer-events:none;z-index:0;transition:transform .38s cubic-bezier(.2,.8,.22,1),width .38s cubic-bezier(.2,.8,.22,1)}
+/* Fixed dock. Keep the selection above the backdrop and below all labels. */
+.mobile-nav.guyu-glass,.navigation-dock .ai-dock-button.guyu-glass{
+  --lg-fill:linear-gradient(156deg,#ffffffb0,#edf5eb86 52%,#ffffff98);
+  --lg-blur:blur(16px) saturate(1.36);
+  background:var(--lg-fill);color:var(--lg-ink);
+  box-shadow:var(--lg-edge),0 9px 24px #1c3e2b1a,0 2px 4px #1c3e2b0f
+}
+.mobile-nav.guyu-glass{width:270px;padding:6px;gap:4px}
+.mobile-nav button{position:relative;z-index:1;flex:1;width:auto;min-height:54px;gap:4px;color:#4a6556;transition:color .24s,scale .28s var(--lg-spring);transform:none}
+.mobile-nav button.active{background:transparent;color:var(--green);box-shadow:none;font-weight:600}
+.mobile-nav button:active{scale:.95 .92;transform:none}
+.mobile-nav button svg{width:21px;height:21px;transition:transform .32s var(--lg-spring)}
+.mobile-nav button[aria-current=page] svg{transform:translateY(-1px) scale(1.06)}
+.mobile-nav button span{font-size:10px}
+.glass-nav-lens{
+  position:absolute;top:6px;left:0;height:calc(100% - 12px);width:var(--nav-lens-width,82px);
+  transform:translateX(var(--nav-lens-left,6px));border:1px solid #ffffffad;border-radius:999px;
+  background:radial-gradient(ellipse at 28% 0%,#ffffffbf,transparent 71%),linear-gradient(146deg,#d3e5d39e,#bdd6c7ba 64%,#edf5ebb3);
+  box-shadow:var(--lg-edge),inset 0 -4px 7px #6790801c,0 2px 5px #2d553619;
+  pointer-events:none;z-index:0
+}
+.glass-nav-lens[hidden]{display:none}
+@media(pointer:fine) and (prefers-reduced-motion:no-preference){
+  .mobile-nav.guyu-glass.glass-optics{backdrop-filter:blur(12px) saturate(1.36) url("#guyu-rim")}
+}
+/* Keep the empty diary action clear of the fixed dock on short displays. */
+@media(max-height:745px){
+  #page-growth .d-empty{min-height:clamp(130px,100dvh - 437px - env(safe-area-inset-top) - env(safe-area-inset-bottom),39dvh);gap:10px}
+}
+@media(max-height:600px){
+  #page-growth .d-empty svg{width:54px;height:54px}
+}
 .journey-bar button.guyu-glass,.life-button.guyu-glass,.life-round.guyu-glass{color:#335d45}
-.catalog-filters .guyu-glass{--lg-fill:linear-gradient(145deg,#ffffffe0,#f6fbef8c);box-shadow:0 3px 9px #294b3608,inset 0 1px 0 #fff;--lg-blur:blur(12px) saturate(1.25)}
+.catalog-filters .guyu-glass{--lg-fill:var(--lg-clear);box-shadow:0 3px 9px #294b3608,inset 0 1px 0 #fff;--lg-blur:none}
 :is(.catalog-filters button.active,.choice-row button.selected,.camera-zones button.active,.rating-options button.selected,.life-feelings button[aria-pressed=true]).guyu-glass{--lg-fill:linear-gradient(145deg,#d3e5d3dc,#bdd6c7cf);background:var(--lg-fill);color:#204f35;border-color:#f5fff1;box-shadow:0 2px 7px #335d3b14,inset 0 1px 0 #fff}
 .catalog-card.selected .catalog-select.guyu-glass{--lg-fill:linear-gradient(145deg,#dbeadbeb,#c6dccde0);background:var(--lg-fill);color:#244f38}
-.mechanism-controls .guyu-glass{font-size:11px;--lg-blur:blur(12px) saturate(1.2)}
+.mechanism-controls .guyu-glass{font-size:11px;--lg-blur:none}
 .mechanism-controls #mechanism-play.guyu-glass{--lg-fill:linear-gradient(145deg,#38634fe8,#1f4938ed);background:var(--lg-fill);color:#fff;border-color:#d3e4d4c7}
 .mechanism-controls #mechanism-replay{box-shadow:none;background:transparent;border-color:transparent}
 /* Content surfaces use a restrained, readable standard material. */
@@ -50,19 +166,30 @@ button.guyu-glass.glass-down::before{opacity:1}
 .life-modal>section{background:linear-gradient(145deg,#fafff5f5,#ecf3e9f0);border:1px solid #ffffffed;box-shadow:0 20px 70px #153c2c2e,inset 0 1px 1px white}
 .life-modal-close.guyu-glass{background:var(--lg-fill);color:#42664d}
 .life-segment{background:#dce8dd9c;box-shadow:inset 0 1px 2px #426b4910}.life-segment button[aria-pressed=true]{background:linear-gradient(145deg,#fffffff5,#e9f3e5c9);box-shadow:0 2px 7px #294d351a,inset 0 1px 1px #fff}
-@media(max-width:650px){:root{--lg-blur:blur(16px) saturate(1.45)}.mobile-nav.guyu-glass{--lg-blur:blur(22px) saturate(1.65)}}
+
 @media(max-width:360px){.mobile-nav.guyu-glass{width:254px}.slide-entry .slide-label{font-size:10px}}
+.glass-lite .guyu-glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.glass-lite .guyu-glass::after{display:none}
+.glass-lite .navigation-dock .guyu-glass,.glass-lite .navigation-dock .ai-dock-button.guyu-glass{background:#edf2efed}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .guyu-glass{background:#f4f8f0}.mobile-nav.guyu-glass,.slide-entry.guyu-glass{background:#eef5eb}
-  :is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb,#mechanism-play).guyu-glass{background:#28543e;color:#fff}
+  .navigation-dock .guyu-glass,.navigation-dock .ai-dock-button.guyu-glass{background:var(--cream)}
+  .guyu-glass:not(button):not(.slide-entry){background-color:var(--cream)}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  .guyu-glass{background:#f4f8ee;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 3px 9px #264b351a;border-color:#738f7b}
-  .guyu-glass::before,.guyu-glass::after{display:none}
-  :is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb,#mechanism-play).guyu-glass{background:#28543e;color:#fff}
+  .guyu-glass{background:var(--cream)!important;color:var(--lg-ink)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-color:#738f7b!important}
+  .guyu-glass::before,.guyu-glass::after,.glass-nav-lens::after{display:none}
+  :is(.primary-btn,.catalog-select,.camera-toggle,.slide-thumb,.diary-primary,#mechanism-play,.d-week [aria-pressed=true]).guyu-glass{background:#28543e!important;color:#fff!important}
   .glass-nav-lens{background:#d5e8d1;border-color:#6f8f74}.mobile-nav button{color:#385c43}.mobile-nav button.active{color:#173d27}
-  :is(.catalog-filters button.active,.choice-row button.selected,.camera-zones button.active,.rating-options button.selected,.life-feelings button[aria-pressed=true],.catalog-card.selected .catalog-select).guyu-glass{background:#d6e8d1;color:#204b2f}
+  :is(.catalog-filters button.active,.choice-row button.selected,.camera-zones button.active,.rating-options button.selected,.life-feelings button[aria-pressed=true],.catalog-card.selected .catalog-select).guyu-glass{background:#d6e8d1!important;color:#204b2f!important}
   .life-modal{background:#26433280;-webkit-backdrop-filter:none;backdrop-filter:none}.life-modal>section{background:#f4f8ee}
 }
-@media(prefers-reduced-motion:reduce){.guyu-glass,.guyu-glass::before,.glass-nav-lens,.mobile-nav button{transition:none!important}.guyu-glass.glass-down,.mobile-nav button:active{scale:1}}
-@media(forced-colors:active){.guyu-glass,.glass-nav-lens{background:Canvas;border:1px solid ButtonText;box-shadow:none;color:ButtonText;-webkit-backdrop-filter:none;backdrop-filter:none}.guyu-glass::before,.guyu-glass::after{display:none}.mobile-nav button.active{outline:2px solid Highlight;color:Highlight}.life-modal>section{background:Canvas;color:CanvasText}}
+@media(prefers-reduced-motion:reduce){
+  .guyu-glass,.guyu-glass::before,.mobile-nav button,.mobile-nav button svg{transition:none!important}
+  button.guyu-glass.glass-down,.mobile-nav button:active{scale:1}
+  .mobile-nav button[aria-current=page] svg,.navigation-dock .ai-dock-button:active,button.guyu-glass:not(.slide-thumb):active{transform:none}
+}
+@media(forced-colors:active){
+  .guyu-glass,.glass-nav-lens{background:Canvas!important;border:1px solid ButtonText;box-shadow:none;color:ButtonText!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .guyu-glass::before,.guyu-glass::after,.glass-nav-lens::after{display:none}
+  .mobile-nav button.active{outline:2px solid Highlight;color:Highlight}.life-modal>section{background:Canvas;color:CanvasText}
+}
