@@ -1,6 +1,90 @@
 (() => {
   'use strict';
   const labels = { comfortable: '状态平稳', dry: '有些干燥', irritated: '刺痛 / 明显泛红' };
+  // Only addresses from the published static configuration are trusted.
+  // Probe without a question, then POST exactly once, even after a timeout.
+  function transport({endpoint, relay}) {
+    const routes = [{url:endpoint, name:'主线路'}];
+    if (relay && relay !== endpoint && /^https:\/\/[a-z\d.-]+$/i.test(relay))
+      routes.push({url:relay, name:'备用线路', bridge:true});
+    const options = {credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'error'};
+    let lastFailure;
+    const unavailable = routes.length === 2 ? '两条线路均未连通' : '主线路未连通';
+    const failure = (message, network=false) => Object.assign(new Error(message), {network});
+    function serviceError(data, status) {
+      const message = typeof data?.error === 'string' && /^[\u4e00-\u9fff][\u4e00-\u9fff，。、 \d]{1,60}$/.test(data.error)
+        ? data.error : ({400:'请检查产品和问题长度',403:'当前网站未获授权',429:'提问次数已达上限，请稍后重试',504:'模型回答超时，请重试'}[status] || '答疑服务暂不可用');
+      return failure(message);
+    }
+    async function probe(route, signal) {
+      const res = await fetch(route.url + '/api/status', {...options,signal});
+      const body = await res.json();
+      if (!res.ok) throw serviceError(body,res.status);
+      if (body?.provider !== 'DeepSeek' || body.configured !== true ||
+          (route.bridge && body.bridge !== 'guyu-v1')) throw failure(route.name+'配置异常');
+      return route;
+    }
+    async function connect(signal) {
+      const group = new AbortController();
+      const cancel = () => group.abort();
+      if (signal.aborted) throw failure('已取消');
+      signal.addEventListener('abort', cancel, {once:true});
+      const timer = setTimeout(cancel, 7000);
+      try {
+        return await new Promise((resolve,reject) => {
+          let remaining = routes.length, serviceFailure, fallback;
+          const finish = () => {
+            if (fallback && !signal.aborted) resolve(fallback);
+            else reject(serviceFailure || failure(unavailable,true));
+          };
+          group.signal.addEventListener('abort', finish, {once:true});
+          for (const route of routes) {
+            probe(route,group.signal).then(ok => {
+              // On a manual retry prefer a different healthy route if the
+              // previous POST failed, even when its status GET was fast.
+              if (route !== lastFailure || routes.length === 1) resolve(ok);
+              else fallback = ok;
+            }, err => {
+              if (err.network === false) serviceFailure = err;
+            }).finally(() => { if (!--remaining) finish(); });
+          }
+        });
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+        cancel();
+      }
+    }
+    async function ask(payload, signal, onReady) {
+      const route = await connect(signal);
+      if (signal.aborted) throw failure('已取消');
+      onReady?.();
+      const post = new AbortController();
+      const cancel = () => post.abort();
+      signal.addEventListener('abort',cancel,{once:true});
+      const timer = setTimeout(cancel,30000);
+      try {
+        // The relay converts a CORS-safelisted body back to JSON internally.
+        const type = route.bridge ? 'text/plain;charset=UTF-8' : 'application/json';
+        const res = await fetch(route.url + '/api/ask', {...options,method:'POST',
+          headers:{'Content-Type':type}, signal:post.signal, body:JSON.stringify(payload)});
+        const data = await res.json();
+        if (!res.ok) throw serviceError(data,res.status);
+        if (data?.provider !== 'DeepSeek' || typeof data.answer !== 'string' || !data.answer.trim())
+          throw failure('没有收到完整回答，请重试');
+        lastFailure = null;
+        return data;
+      } catch (err) {
+        if (signal.aborted || err.network === false) throw err;
+        lastFailure = route;
+        throw failure(post.signal.aborted ? '已连接，等待回答超时' : route.name+'未能返回回答',true);
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort',cancel);
+      }
+    }
+    return {connect,ask};
+  }
   function create({ product, feelings, navigate }) {
     document.querySelector('.main-content').insertAdjacentHTML('beforeend', `
       <section class="page assistant-page" id="page-assistant" aria-labelledby="assistant-title">
@@ -15,7 +99,7 @@
       </section>`);
     const $ = id => document.getElementById(id);
     let current,controller,history=[];
-    const base=window.GUYU_AI_CONFIG.endpoint;
+    const {connect,ask}=transport(window.GUYU_AI_CONFIG);
     const page=$('page-assistant'), inputBox=$('ai-question'), vv=window.visualViewport;
     let frame, checking;
     function viewport(){
@@ -50,17 +134,14 @@
     };
     $('ai-check').onclick=async()=>{
       const test=checking=new AbortController();
-      const timer=setTimeout(()=>test.abort(),6000);
       $('ai-check').disabled=true;
       $('ai-status').textContent='正在检查连接…';
       try{
-        const res=await fetch(base+'/api/status',{signal:test.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
-        const data=await res.json();
-        if(checking===test)$('ai-status').textContent=data.configured===false?'服务未配置':res.ok&&data.configured?'状态接口可达，请重试提问':'状态接口异常';
-      }catch{
-        if(checking===test)$('ai-status').textContent='状态接口未连通，可先查产品资料';
+        const route=await connect(test.signal);
+        if(checking===test)$('ai-status').textContent=route.name+'可用，请发送问题';
+      }catch(err){
+        if(checking===test)$('ai-status').textContent=err.message;
       }finally{
-        clearTimeout(timer);
         if(checking===test){checking=null;$('ai-check').disabled=false;}
       }
     };
@@ -97,22 +178,10 @@
     $('ai-cancel').onclick = cancel;
     $('ai-share-feelings').onchange = () => { history = []; updateContext(); };
     $('ai-question').addEventListener('input', controls);
-    $('ai-question').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('ai-form').requestSubmit(); } });
+    $('ai-question').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('ai-send').click(); } });
     document.querySelectorAll('[data-ai-question]').forEach(button => button.onclick = () => { $('ai-question').value = button.dataset.aiQuestion; controls(); $('ai-question').focus({preventScroll:true}); });
     function bubble(role, value) { const node = document.createElement('div'); node.className = 'ai-bubble ' + role; const label = document.createElement('small'); label.textContent = role === 'local' ? '本地产品资料 · 非 AI 回答' : role === 'user' ? '你' : '知肤助手 · DeepSeek'; const text = document.createElement('p'); text.textContent = value.replace(/。/g, '\n'); node.append(label, text); $('ai-conversation').append(node);return node; }
 
-    async function ask(payload,signal){
-      const run=new AbortController(),stop=()=>run.abort();
-      const timer=setTimeout(stop,26000);
-      signal?.addEventListener('abort',stop,{once:true});
-      try{
-        const res=await fetch(base+'/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-          credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:run.signal,body:JSON.stringify(payload)});
-        const data=await res.json();
-        if(!res.ok||data.provider!=='DeepSeek'||!data.answer?.trim())throw new Error(data.error||'答疑服务暂不可用');
-        return data;
-      }finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
-    }
     $('ai-form').onsubmit=async e=>{
       e.preventDefault();
       const input=$('ai-question'),message=input.value.trim();
@@ -125,9 +194,9 @@
       controls();updateContext();
       const user=bubble('user',message);
       $('assistant-scroll').scrollTop=$('assistant-scroll').scrollHeight;
-      $('ai-status').textContent='正在整理回答…';
+      $('ai-status').textContent='正在连接…';
       try{
-        const data=await ask({message,productId:product().id,feelings:$('ai-share-feelings').checked?feelings():[],history},run.signal);
+        const data=await ask({message,productId:product().id,feelings:$('ai-share-feelings').checked?feelings():[],history},run.signal,()=>{$('ai-status').textContent='正在整理回答…';});
         if(controller!==run)return;
         const reply=bubble('assistant',data.answer);
         if(/^https:\/\/(www\.)?guyu\.com\.cn\//.test(data.source)){
@@ -140,10 +209,9 @@
       }catch(err){
         user.remove();
         if(controller===run){
-          const network=err.name==='AbortError'||err.name==='TypeError';
-          $('ai-status').textContent=network?(err.name==='AbortError'?'等待超时，可重试':'连接失败，可重试'):/^[\u4e00-\u9fff]/.test(err.message)?err.message:'服务暂不可用';
-          $('ai-check').hidden=!network;
-          if(network)localInfo(message);
+          $('ai-status').textContent=err.network===undefined?'答疑服务暂不可用':err.message;
+          $('ai-check').hidden=!err.network;
+          localInfo(message);
           $('assistant-scroll').scrollTop=$('assistant-scroll').scrollHeight;
         }
       }finally{if(run.signal.aborted)user.remove();if(controller===run){controller=null;controls();}}
